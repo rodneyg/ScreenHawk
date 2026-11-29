@@ -933,10 +933,10 @@ try {
 } finally {
   mockAnswerRelease.resolve();
   try {
+    if (context) await context.close();
     const videoPath = await video?.path();
     const historyPath = await historyVideo?.path();
     const viewerPath = await viewerVideo?.path();
-    if (context) await context.close();
     if (videoPath) await copyFile(videoPath, path.join(evidence, 'capture-flow.webm'));
     if (historyPath) await copyFile(historyPath, path.join(evidence, 'history-flow.webm'));
     if (viewerPath) await copyFile(viewerPath, path.join(evidence, 'history-viewer.webm'));
