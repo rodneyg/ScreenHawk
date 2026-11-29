@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "ScreenHawk",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Select part of a page and ask a question about it.",
   "author": "Rodney Gainous Jr",
   "minimum_chrome_version": "106",
