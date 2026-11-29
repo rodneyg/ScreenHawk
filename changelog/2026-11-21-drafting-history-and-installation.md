@@ -12,7 +12,7 @@ prs: 9, 13, 14, 15, 19, 20, 25, 28, 29, 34, 35, 36, 37, 38
 ## Improved
 - The homepage shows the current default model and clearer steps for loading an unpacked build. Install commands wrap on narrow screens.
 - The popup and Ask dialog use softer, translucent buttons. The popup's Settings button has a larger touch target.
-- The website privacy policy explains aggregate page views and Chrome Web Store link click counts. The extension does not run analytics.
+- The website privacy policy explains that the extension does not run analytics.
 
 ## Fixed
 - Valid history entries stay accessible when another saved entry is malformed.

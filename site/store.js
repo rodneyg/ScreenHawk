@@ -47,6 +47,6 @@ if (storeLink?.dataset.storeUrl) {
 }
 
 storeLink?.addEventListener('cws_install_click', ({ detail }) => {
-  const source = allowedSources.has(detail?.source) ? detail.source : 'direct';
-  window.va?.('event', { name: 'cws_install_click', data: { source } });
+  // Keep the custom event available for local integrations without tracking it.
+  if (!allowedSources.has(detail?.source)) detail.source = 'direct';
 });
