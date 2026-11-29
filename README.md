@@ -58,7 +58,7 @@ To select a field directly, choose **Choose field** or press **Ctrl+Shift+Z** (*
 
 ## Privacy
 
-Your key and model setting are saved in local extension storage on this device. ScreenHawk captures the visible tab locally when you start a selection. When you choose **Ask**, it sends just the selected image and question directly to the OpenAI API using your key. When you choose **Generate draft**, the only page or user text ScreenHawk sends is the reviewed field label and the instructions you type. It checks the selected field's value on your device before inserting the draft so it can preserve any changes made while you were drafting. You submit the form yourself. OpenAI handles each request under your API account. The Chrome extension has no developer server or telemetry. The ScreenHawk website uses Vercel Web Analytics for aggregate page views and Chrome Web Store link clicks. The [website privacy policy](site/privacy.html) explains what those events contain.
+Your key and model setting are saved in local extension storage on this device. ScreenHawk captures the visible tab locally when you start a selection. When you choose **Ask**, it sends just the selected image and question directly to the OpenAI API using your key. When you choose **Generate draft**, the only page or user text ScreenHawk sends is the reviewed field label and the instructions you type. It checks the selected field's value on your device before inserting the draft so it can preserve any changes made while you were drafting. You submit the form yourself. OpenAI handles each request under your API account. The Chrome extension has no developer server or telemetry. The ScreenHawk website does not use analytics or tracking scripts. Chrome Web Store links may include source and campaign tags so the Store can attribute installs. The [website privacy policy](site/privacy.html) explains those tags.
 
 The toolbar popup's **History** shows up to 50 saved captures. Each entry stores the question, answer, timestamp, and compressed selection images on this device, along with the source page title and URL when available. Open a question to review or delete the entry. Choose **Open details** to view the saved selection and open its source page when available. Choose **Clear history** to delete all entries. History excludes form drafts and captures made in incognito windows.
 
@@ -70,7 +70,7 @@ npx playwright install chromium
 npm test
 ```
 
-The browser test loads the built extension in headless Chromium. The full suite also checks the changelog, extension error recovery, and website analytics. The default run sends requests to a local mock and needs no secrets. For the live test, set `OPENAI_API_KEY` in your environment and run `npm run e2e:real`. Set `SCREENHAWK_EVIDENCE` to write evidence to a different folder. Evidence includes screenshots and a video. The live test makes one API request using your API quota.
+The browser test loads the built extension in headless Chromium. The full suite also checks the changelog, extension error recovery, and that the marketing pages make no analytics requests. The default run sends requests to a local mock and needs no secrets. For the live test, set `OPENAI_API_KEY` in your environment and run `npm run e2e:real`. Set `SCREENHAWK_EVIDENCE` to write evidence to a different folder. Evidence includes screenshots and a video. The live test makes one API request using your API quota.
 
 ## Changelog updates
 
