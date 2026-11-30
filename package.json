@@ -1,6 +1,6 @@
 {
   "name": "screenhawk",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "main": "index.js",
   "scripts": {
     "test": "npm run test:store-drafts && npm run test:changelog && npm run build && npm run test:failures && node --test test/shortcuts.test.cjs test/e2e-teardown.test.cjs && node test/e2e.mjs",
