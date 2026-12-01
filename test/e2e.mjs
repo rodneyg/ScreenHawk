@@ -21,6 +21,7 @@ const receipt = await readFile(new URL('./demo.html', import.meta.url));
 const formPage = await readFile(new URL('./form.html', import.meta.url));
 const draftAnswer = 'I coordinated a studio print run and delivered the work on time.';
 const size = { width: 1280, height: 800 };
+let mockDraft = draftAnswer;
 
 if (real && !liveKey?.trim()) {
   console.error('Set OPENAI_API_KEY before running the live browser test.');
@@ -70,7 +71,7 @@ try {
       requests.push({ body, authorization: req.headers.authorization });
       const rejected = req.headers.authorization !== `Bearer ${mockKey}`;
       const hasImage = body.messages[0].content.some(({ type }) => type === 'image_url');
-      const answer = hasImage ? 'The invoice total is $73.19.' : draftAnswer;
+      const answer = hasImage ? 'The invoice total is $73.19.' : mockDraft;
       if (hasImage && !rejected) {
         mockRequestReceived.resolve();
         await mockAnswerRelease.promise;
@@ -896,11 +897,13 @@ try {
     await inspectOverlay();
     assert.equal(await control('#field-label').inputValue(), 'Role');
     await control('#question').fill(instructions);
+    // A single-line input drops line breaks, so a multi-line draft must keep its words apart.
+    mockDraft = 'I coordinated a studio print run.\n\nI delivered the work on time.';
     await page.screenshot({ scale: 'css', path: path.join(evidence, 'inline-instructions.png') });
     if (process.env.SCREENHAWK_PICKER_MEDIA) await delay(1100);
     await control('button[type=submit]').click();
     await control('#answer').waitFor();
-    assert.equal(await control('#answer').innerText(), draftAnswer);
+    assert.equal(await control('#answer').innerText(), mockDraft);
     assert.equal(await roleField.inputValue(), 'fixture-other-field');
     assert.equal(await control('#insert').innerText(), 'Replace field text');
     await page.screenshot({ scale: 'css', path: path.join(evidence, 'inline-review.png') });
@@ -914,7 +917,8 @@ try {
     assert.deepEqual(JSON.parse(pickerContent[0].text.split('\n')[1]), { fieldLabel: 'Role', instructions });
     await control('#insert').click();
     await overlay.waitFor({ state: 'detached' });
-    assert.equal(await roleField.inputValue(), draftAnswer);
+    await page.screenshot({ scale: 'css', path: path.join(evidence, 'inline-inserted.png') });
+    assert.equal(await roleField.inputValue(), 'I coordinated a studio print run. I delivered the work on time.');
     assert.equal(await field.inputValue(), draftAnswer);
     assert.equal(await password.inputValue(), 'fixture-password');
     assert.equal(await page.locator('body').getAttribute('data-submitted'), null);

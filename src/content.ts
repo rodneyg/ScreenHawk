@@ -306,7 +306,9 @@ function showQuestion(context: { preview: HTMLCanvasElement } | { field: Field }
     if (originalValue) insert.textContent = 'Replace field text';
     insert.addEventListener('click', (event) => {
       if (!event.isTrusted) return;
-      const draft = answer.textContent ?? '';
+      const text = answer.textContent ?? '';
+      // A single-line input removes line breaks, which would join the words on either side.
+      const draft = field instanceof HTMLInputElement ? text.replace(/\s*[\r\n]+\s*/g, ' ') : text;
       const insertError = root.querySelector<HTMLParagraphElement>('#insert-error')!;
       if (!isEditable(field) || field.value !== originalValue) {
         insertError.textContent = `The ${fieldName} changed. You can still copy this draft.`;
