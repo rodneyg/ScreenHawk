@@ -128,12 +128,16 @@ test('a failed save unlocks the entire form and saves corrected settings on retr
 });
 
 function mockPopup() {
-  const fixture = { messages: [], closeCalls: 0 };
+  const fixture = { messages: [], closeCalls: 0, optionsCalls: 0 };
   window.fixture = fixture;
   window.close = () => { fixture.closeCalls += 1; };
   window.chrome = {
     storage: { local: { get: async (defaults) => defaults } },
     runtime: {
+      async openOptionsPage() {
+        fixture.optionsCalls += 1;
+        if (fixture.failOptions) throw new Error('Fixture options page failed');
+      },
       sendMessage(message) {
         fixture.messages.push(message);
         return new Promise((resolve, reject) => {
@@ -176,6 +180,22 @@ for (const failure of ['rejected message', 'missing reply']) {
     ]);
   });
 }
+
+test('popup reports a failed Settings link and closes only after retry succeeds', async (t) => {
+  const page = await openPage(t, 'popup', mockPopup, null);
+  const settings = page.getByRole('link', { name: 'Settings' });
+
+  await page.evaluate(() => { window.fixture.failOptions = true; });
+  await settings.click();
+  await expectStatus(page, 'Could not open settings. Try again.');
+  assert.equal(await page.evaluate(() => window.fixture.closeCalls), 0);
+  assert.equal(await page.evaluate(() => window.fixture.optionsCalls), 1);
+
+  await page.evaluate(() => { window.fixture.failOptions = false; });
+  await settings.click();
+  await page.waitForFunction(() => window.fixture.closeCalls === 1);
+  assert.equal(await page.evaluate(() => window.fixture.optionsCalls), 2);
+});
 
 const entry = {
   id: 'fixture-entry',
@@ -232,7 +252,7 @@ test('popup explains a history read failure and loads history when reopened', as
   const page = await openPage(t, 'popup', mockHistory, { entry, failFirstRead: true });
   const clear = page.getByRole('button', { name: 'Clear history' });
 
-  await expectHistoryStatus(page, 'Could not load history.');
+  await expectHistoryStatus(page, 'Could not load history. Reopen the popup to try again.');
   assert.equal(await clear.isDisabled(), true);
   assert.equal(await page.getByRole('listitem').count(), 0);
   assert.equal(await page.getByRole('button', { name: 'Select area' }).isEnabled(), true);

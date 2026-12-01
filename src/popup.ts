@@ -35,8 +35,12 @@ async function start(action: 'startCapture' | 'startFormDraft' | 'activateMagicW
 
 document.querySelector('#settings')!.addEventListener('click', async (event) => {
   event.preventDefault();
-  await chrome.runtime.openOptionsPage();
-  window.close();
+  try {
+    await chrome.runtime.openOptionsPage();
+    window.close();
+  } catch {
+    status.textContent = 'Could not open settings. Try again.';
+  }
 });
 
 function renderEntry(entry: HistoryEntry) {
@@ -111,5 +115,5 @@ void readHistory().then((entries) => {
   clear.disabled = !entries.length;
   historyStatus.textContent = entries.length ? '' : 'No saved interactions.';
 }).catch(() => {
-  historyStatus.textContent = 'Could not load history.';
+  historyStatus.textContent = 'Could not load history. Reopen the popup to try again.';
 });
