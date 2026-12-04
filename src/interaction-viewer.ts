@@ -1,11 +1,10 @@
-import { readHistory } from './history';
+import { revisitInteraction, revisitPageUrl } from './history';
 
 const status = document.querySelector<HTMLElement>('#viewer-status')!;
 const article = document.querySelector<HTMLElement>('article')!;
 
 async function render() {
-  const id = new URLSearchParams(location.search).get('id');
-  const entry = (await readHistory()).find((item) => item.id === id);
+  const entry = await revisitInteraction(new URLSearchParams(location.search).get('id') ?? '');
   if (!entry) {
     status.textContent = 'This interaction is no longer available.';
     return;
@@ -21,8 +20,9 @@ async function render() {
   document.querySelector('#saved-answer')!.textContent = entry.answer;
   document.querySelector('#source-title')!.textContent = entry.title ?? '';
   const sourceLink = document.querySelector<HTMLAnchorElement>('#source-link')!;
-  if (entry.url && /^https?:\/\//i.test(entry.url)) {
-    sourceLink.href = entry.url;
+  const pageUrl = revisitPageUrl(entry);
+  if (pageUrl) {
+    sourceLink.href = pageUrl;
     sourceLink.target = '_blank';
     sourceLink.rel = 'noopener noreferrer';
     sourceLink.hidden = false;
@@ -31,7 +31,7 @@ async function render() {
   remove.addEventListener('click', async () => {
     remove.disabled = true;
     try {
-      const result = await chrome.runtime.sendMessage({ action: 'deleteInteraction', id });
+      const result = await chrome.runtime.sendMessage({ action: 'deleteInteraction', id: entry.id });
       if (!result?.ok) throw new Error('Delete failed');
       article.hidden = true;
       status.textContent = 'Entry deleted.';

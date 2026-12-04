@@ -24,7 +24,7 @@ const question = {
 
 const thumbnailBytes = 'test-thumbnail';
 
-function loadWorker(t, { apiKey = '', fetch } = {}) {
+function loadWorker(t, { apiKey = '', fetch, onWrite } = {}) {
   const registerMessage = t.mock.fn();
   const registerTabUpdate = t.mock.fn();
   const setBadgeText = t.mock.fn(async () => {});
@@ -34,7 +34,10 @@ function loadWorker(t, { apiKey = '', fetch } = {}) {
   }));
   const stored = { apiKey };
   const readStorage = t.mock.fn(async (defaults) => ({ ...defaults, ...stored }));
-  const writeStorage = t.mock.fn(async (values) => { Object.assign(stored, values); });
+  const writeStorage = t.mock.fn(async (values) => {
+    if (onWrite) await onWrite(values);
+    Object.assign(stored, values);
+  });
 
   runInNewContext(worker, {
     AbortController,
@@ -165,6 +168,25 @@ test('ask replies with the answer for the submitted prompt and image', { timeout
     answer: 'The total is $42.',
     thumbnail: `data:image/jpeg;base64,${btoa(thumbnailBytes)}`,
   });
+});
+
+test('ask still returns the answer when history storage is over quota', { timeout: 2000 }, async (t) => {
+  const worker = loadWorker(t, {
+    apiKey: 'test-fixture',
+    fetch: async () => new Response(JSON.stringify({
+      choices: [{ message: { content: 'The total is $42.' } }],
+    })),
+    onWrite(values) {
+      if (values.interactionHistory) throw new Error('QUOTA_BYTES quota exceeded');
+    },
+  });
+
+  await assertReply(worker.sendMessage(question), {
+    ok: true,
+    answer: 'The total is $42.',
+    historySaveFailed: true,
+  });
+  assert.equal(worker.writeStorage.mock.callCount() > 0, true);
 });
 
 test('ask answers an incognito capture without saving it to history', { timeout: 2000 }, async (t) => {
