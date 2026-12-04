@@ -44,7 +44,11 @@ export async function askOpenAI(prompt: string, image: string | undefined, signa
     };
   }
   if (response.status === 429) {
-    return { ok: false, message: 'OpenAI reached a rate or quota limit. Check your API usage or try again later.' };
+    return {
+      ok: false,
+      message: 'OpenAI reached a rate or quota limit. Check billing in your OpenAI account, or save a different API key in Settings, then try again.',
+      showOptions: true,
+    };
   }
   if (response.status === 400 || response.status === 404) {
     return {
@@ -62,7 +66,11 @@ export async function askOpenAI(prompt: string, image: string | undefined, signa
   const result = await response.json();
   const answer = result.choices?.[0]?.message?.content;
   if (typeof answer !== 'string' || !answer.trim()) {
-    return { ok: false, message: 'OpenAI returned no answer. Try a shorter question or choose another model.' };
+    return {
+      ok: false,
+      message: 'OpenAI returned no answer. Try a shorter question or choose another model in Settings.',
+      showOptions: true,
+    };
   }
 
   // The API never needs to return the key to the page, even if a provider echoes it.

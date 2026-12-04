@@ -41,18 +41,27 @@ async function startCapture(tab?: chrome.tabs.Tab) {
   }
 }
 
-const formError = 'Click an editable text area on the page, then choose Draft for field again.';
+const blockedPage = 'Chrome blocks ScreenHawk on this page. Open a regular website, then try again.';
+
+const formError = 'Click a text area on the page, then choose Draft for field again. For a single-line field, choose Choose field.';
 
 const pickerError = 'Open a regular web page to choose a field.';
 
 async function startFormDraft(tab?: chrome.tabs.Tab, action: 'startFormDraft' | 'activateMagicWand' = 'startFormDraft') {
-  const message = action === 'startFormDraft' ? formError : pickerError;
-  if (tab?.id === undefined || !tab.active || !/^https?:\/\//.test(tab.url ?? '')) {
-    return { ok: false, message };
+  const blocked = action === 'startFormDraft' ? blockedPage : pickerError;
+  const unavailable = action === 'startFormDraft' ? formError : pickerError;
+  const tabId = tab?.id;
+  if (tabId === undefined || !tab?.active || !/^https?:\/\//.test(tab?.url ?? '')) {
+    return { ok: false, message: blocked };
   }
-  const [page] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['content.js'] });
-  const result = await chrome.tabs.sendMessage(tab.id, { action }, { documentId: page.documentId });
-  return result?.ok ? { ok: true } : { ok: false, message };
+  try {
+    const [page] = await chrome.scripting.executeScript({ target: { tabId }, files: ['content.js'] });
+    if (!page?.documentId) return { ok: false, message: blocked };
+    const result = await chrome.tabs.sendMessage(tabId, { action }, { documentId: page.documentId });
+    return result?.ok ? { ok: true } : { ok: false, message: unavailable };
+  } catch {
+    return { ok: false, message: blocked };
+  }
 }
 
 chrome.commands.onCommand.addListener((command, tab) => {
@@ -105,7 +114,7 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
         .then(async ([tab]) => {
           await clearShortcutBadge(tab);
           return startFormDraft(tab);
-        }).then(respond, () => respond({ ok: false, message: formError }));
+        }).then(respond, () => respond({ ok: false, message: blockedPage }));
       return true;
     }
     if (message?.action === 'activateMagicWand') {

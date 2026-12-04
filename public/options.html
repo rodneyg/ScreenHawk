@@ -11,13 +11,13 @@
   <main>
     <header class="brand"><img src="icons/icon-48.png" alt="" width="32" height="32">ScreenHawk</header>
     <h1>Settings</h1>
-    <p class="muted">Choose the OpenAI key and model that ScreenHawk uses for your questions.</p>
+    <p id="setup" class="muted">Paste an OpenAI API key to ask about a page area or draft field text.</p>
     <form>
       <fieldset disabled>
         <label for="api-key">OpenAI API key</label>
         <input id="api-key" type="password" autocomplete="off" spellcheck="false" maxlength="1024"
           aria-describedby="key-help">
-        <small id="key-help">Stored on this device. Clear the field and save to remove the key.</small>
+        <small id="key-help">Stored only on this device. Leave the field blank and save to remove the key.</small>
         <label for="model">Vision model</label>
         <input id="model" type="text" list="models" autocomplete="off" spellcheck="false" maxlength="128"
           aria-describedby="model-help">
@@ -26,11 +26,12 @@
           <option value="gpt-4o-mini"></option>
           <option value="gpt-4.1-mini"></option>
         </datalist>
-        <small id="model-help">Use an OpenAI model that accepts images.</small>
+        <small id="model-help">Area questions need a model that accepts images. Field drafts use this model for text.</small>
         <button type="submit">Save settings</button>
       </fieldset>
       <p id="status" role="status"></p>
     </form>
+    <p id="key-next" class="muted">Create a key in your OpenAI API account. A ChatGPT subscription does not include an API key. <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener noreferrer">OpenAI API keys</a></p>
   </main>
 </body>
 </html>

@@ -33,6 +33,7 @@ The build creates `dist/` with `manifest.json` at its root. Keep the entire fold
 
 - On `chrome://extensions`, confirm **ScreenHawk** is enabled and check its card for errors.
 - Open the ScreenHawk popup and click **Settings**. Paste your own OpenAI API key and click **Save settings**. Reopen Settings to confirm the key was saved. The key needs API access, available quota, and permission to call your model. The default is `gpt-6-luna`. For area questions, use a model that accepts image inputs through Chat Completions. Drafting uses the same model with text input.
+- Until that key is saved, the popup says to add one in **Settings** before the first answer or draft. Settings says a ChatGPT subscription does not include an API key and links to the OpenAI API keys page. After saving, go back to the page and submit the open question or draft, or start **Select area** or **Draft for field** again.
 - On a regular HTTPS page with non-sensitive content, open the popup and click **Select area**. Drag over part of the page and press **Escape** to check that the overlay closes. To verify a live answer using your API quota, select again, enter a question, and click **Ask**. Confirm the answer appears on that page.
 
 ### Troubleshooting
@@ -40,7 +41,8 @@ The build creates `dist/` with `manifest.json` at its root. Keep the entire fold
 - **Chrome can't load the manifest or a file:** Run `npm run build` again and choose the folder with the built `manifest.json` directly inside it.
 - **Chrome still shows the old build:** After rebuilding, click **Reload** on the ScreenHawk card at `chrome://extensions`, then refresh your test tab.
 - **Select area does nothing:** Switch to a regular web page. Chrome blocks extensions on `chrome://` pages and the Chrome Web Store. If a shortcut cannot start, ScreenHawk marks its toolbar icon with `!`; an unpinned icon may hide the mark. Check `chrome://extensions/shortcuts` if the shortcut still does nothing.
-- **Ask shows an API error:** Open **Settings**, check the saved key and model, and review the API account's access and quota.
+- **Ask shows an API error:** Open **Settings**, check the saved key and model, and review the API account's access and quota. A rate or quota limit includes a Settings link so the key can be replaced. Billing stays in the OpenAI account.
+- **Draft for field on the Chrome Web Store or a chrome:// page:** ScreenHawk asks you to open a regular website. Click a text area there, then choose **Draft for field** again. For a single-line text field, choose **Choose field**.
 
 ## Build a ZIP for manual installation
 

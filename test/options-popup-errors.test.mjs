@@ -117,7 +117,7 @@ test('a failed save unlocks the entire form and saves corrected settings on retr
   await model.fill('corrected-fixture-model');
   await save.click();
   await page.evaluate(() => window.fixture.finishSave(true));
-  await expectStatus(page, 'Settings saved on this device.');
+  await expectStatus(page, 'Settings saved on this device. Go back to the page and submit your question or draft. If that window is closed, choose Select area or Draft for field again.');
   assert.equal(await save.isEnabled(), true);
   assert.deepEqual(await page.evaluate(() => window.fixture.calls), [
     { accessLevel: 'TRUSTED_CONTEXTS' },
@@ -213,7 +213,8 @@ function mockHistory({ entry, failFirstRead }) {
   window.chrome = {
     storage: {
       local: {
-        async get() {
+        async get(defaults) {
+          if (!Object.hasOwn(defaults, 'interactionHistory')) return { ...defaults };
           if (failFirstRead && !sessionStorage.getItem('history-read-failed')) {
             sessionStorage.setItem('history-read-failed', 'true');
             throw new Error('Fixture history read failed');
@@ -341,3 +342,106 @@ for (const [label, action] of starts) {
     assert.equal(await page.evaluate(() => window.fixture.closeCalls), 0);
   });
 }
+
+const savedSettingsMessage = 'Settings saved on this device. Go back to the page and submit your question or draft. If that window is closed, choose Select area or Draft for field again.';
+const readyIntro = 'Select an area and ask a question. Click a text area, then Draft for field. For a single-line field, use Choose field.';
+const setupIntro = 'Add an OpenAI API key in Settings before your first answer or draft. A ChatGPT subscription does not include an API key.';
+
+function mockExtensionStorage(stored) {
+  const values = { ...stored };
+  window.chrome = {
+    storage: {
+      local: {
+        async setAccessLevel() {},
+        async get(defaults) {
+          if (values.failGet) throw new Error('fixture settings read failed');
+          return { ...defaults, ...values };
+        },
+        async set(update) {
+          Object.assign(values, update);
+        },
+      },
+    },
+    runtime: {
+      async openOptionsPage() {},
+      sendMessage() {
+        return Promise.resolve({ ok: true });
+      },
+    },
+  };
+}
+
+test('popup explains the missing API key and how to draft before the first answer', async (t) => {
+  const page = await openPage(t, 'popup', mockExtensionStorage, {});
+  const setup = page.locator('#setup');
+  // History finishes after the key check, so this wait also covers setup guidance.
+  await expectHistoryStatus(page, 'No saved interactions.');
+  assert.equal(await setup.isVisible(), true);
+  assert.equal(await setup.innerText(), setupIntro);
+  assert.equal(await page.locator('#intro').innerText(), readyIntro);
+  assert.equal(await page.getByRole('button', { name: 'Select area' }).isEnabled(), true);
+  assert.equal(await page.getByRole('button', { name: 'Draft for field' }).isEnabled(), true);
+  assert.equal(await page.getByRole('link', { name: 'Settings' }).isVisible(), true);
+});
+
+test('popup hides key guidance once an API key is saved', async (t) => {
+  const page = await openPage(t, 'popup', mockExtensionStorage, { apiKey: 'fixture-key' });
+  await expectHistoryStatus(page, 'No saved interactions.');
+  assert.equal(await page.locator('#setup').isHidden(), true);
+  assert.equal(await page.locator('#intro').innerText(), readyIntro);
+});
+
+test('popup explains how to recover when the saved API key cannot be read', async (t) => {
+  const page = await openPage(t, 'popup', mockExtensionStorage, { failGet: true });
+  await page.locator('#setup').getByText('Could not check for a saved API key. Open Settings and try again.').waitFor();
+  await expectHistoryStatus(page, 'Could not load history. Reopen the popup to try again.');
+  assert.equal(await page.getByRole('button', { name: 'Select area' }).isEnabled(), true);
+  assert.equal(await page.getByRole('link', { name: 'Settings' }).isVisible(), true);
+});
+
+test('settings explains where to create a key and what to do after saving', async (t) => {
+  const page = await openPage(t, 'options', mockExtensionStorage, {});
+  await page.locator('fieldset:not([disabled])').waitFor();
+  assert.equal(
+    await page.locator('#setup').innerText(),
+    'Paste an OpenAI API key to ask about a page area or draft field text.',
+  );
+  const createKey = page.getByRole('link', { name: 'OpenAI API keys' });
+  assert.equal(await createKey.getAttribute('href'), 'https://platform.openai.com/api-keys');
+  assert.match(await page.locator('#key-next').innerText(), /ChatGPT subscription does not include an API key/);
+  assert.match(await page.locator('#key-help').innerText(), /Leave the field blank and save to remove the key/);
+  assert.match(await page.locator('#model-help').innerText(), /Field drafts use this model for text/);
+
+  await page.getByLabel('OpenAI API key').fill('fixture-key');
+  await page.getByRole('button', { name: 'Save settings' }).click();
+  await expectStatus(page, savedSettingsMessage);
+  assert.equal(await page.locator('#key-next').isHidden(), true);
+  assert.equal(
+    await page.locator('#setup').innerText(),
+    'This key and model are used for area questions and field drafts.',
+  );
+
+  await page.getByLabel('OpenAI API key').fill('   ');
+  await page.getByRole('button', { name: 'Save settings' }).click();
+  await expectStatus(page, savedSettingsMessage);
+  assert.equal(await createKey.isVisible(), true);
+  assert.equal(
+    await page.locator('#setup').innerText(),
+    'Paste an OpenAI API key to ask about a page area or draft field text.',
+  );
+});
+
+test('settings hides key creation guidance when a key is already saved', async (t) => {
+  const page = await openPage(t, 'options', mockExtensionStorage, {
+    apiKey: 'fixture-key',
+    model: 'fixture-model',
+  });
+  await page.locator('fieldset:not([disabled])').waitFor();
+  assert.equal(
+    await page.locator('#setup').innerText(),
+    'This key and model are used for area questions and field drafts.',
+  );
+  assert.equal(await page.locator('#key-next').isHidden(), true);
+  assert.equal(await page.getByLabel('OpenAI API key').inputValue(), 'fixture-key');
+  assert.equal(await page.getByLabel('Vision model').inputValue(), 'fixture-model');
+});

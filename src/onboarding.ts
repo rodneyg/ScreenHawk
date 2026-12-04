@@ -1,10 +1,6 @@
-export async function shouldShowOnboarding(): Promise<boolean> {
-  const { onboardingAcknowledged } = await chrome.storage.local.get({
-    onboardingAcknowledged: false,
-  });
-  return onboardingAcknowledged !== true;
-}
+import { readSettings } from './settings';
 
-export async function acknowledgeOnboarding(): Promise<void> {
-  await chrome.storage.local.set({ onboardingAcknowledged: true });
+export async function shouldShowOnboarding(): Promise<boolean> {
+  const { apiKey } = await readSettings();
+  return apiKey.length === 0;
 }

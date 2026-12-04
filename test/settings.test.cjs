@@ -43,11 +43,15 @@ function loadSettings(chrome) {
   return exports;
 }
 
+const savedMessage = 'Settings saved on this device. Go back to the page and submit your question or draft. If that window is closed, choose Select area or Draft for field again.';
+
 async function openOptions(chrome) {
   const key = { value: '' };
   const model = { value: '' };
   const fieldset = { disabled: true };
   const status = { textContent: '' };
+  const setup = { textContent: '' };
+  const keyNext = { hidden: false };
   let submit;
   const form = {
     addEventListener(type, listener) {
@@ -56,7 +60,9 @@ async function openOptions(chrome) {
     },
     querySelector: (selector) => selector === 'fieldset' ? fieldset : null,
   };
-  const elements = { form, '#api-key': key, '#model': model, '#status': status };
+  const elements = {
+    form, '#api-key': key, '#model': model, '#status': status, '#setup': setup, '#key-next': keyNext,
+  };
   runInNewContext(optionsScript, {
     chrome,
     exports: {},
@@ -68,21 +74,27 @@ async function openOptions(chrome) {
   }, { filename: 'options.ts' });
   await setImmediate();
   assert.equal(fieldset.disabled, false, 'the settings page finished loading');
-  return { key, model, status, submit };
+  return { key, model, status, submit, setup, keyNext };
 }
 
 test('saves trimmed settings locally and loads them on a fresh options page', async () => {
   const { chrome, saved } = createStorage();
   const options = await openOptions(chrome);
+  assert.equal(options.setup.textContent, 'Paste an OpenAI API key to ask about a page area or draft field text.');
+  assert.equal(options.keyNext.hidden, false);
   options.key.value = '  fixture-api-key  ';
   options.model.value = '  custom-vision-model  ';
   await options.submit({ preventDefault() {} });
-  assert.equal(options.status.textContent, 'Settings saved on this device.');
+  assert.equal(options.status.textContent, savedMessage);
+  assert.equal(options.setup.textContent, 'This key and model are used for area questions and field drafts.');
+  assert.equal(options.keyNext.hidden, true);
   assert.deepEqual(saved, { apiKey: 'fixture-api-key', model: 'custom-vision-model' });
 
   const reloaded = await openOptions(chrome);
   assert.equal(reloaded.key.value, 'fixture-api-key');
   assert.equal(reloaded.model.value, 'custom-vision-model');
+  assert.equal(reloaded.keyNext.hidden, true);
+  assert.equal(reloaded.setup.textContent, 'This key and model are used for area questions and field drafts.');
 
   reloaded.model.value = '  ';
   await reloaded.submit({ preventDefault() {} });

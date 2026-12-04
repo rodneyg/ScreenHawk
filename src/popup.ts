@@ -1,4 +1,18 @@
 import { readHistory, type HistoryEntry } from './history';
+import { shouldShowOnboarding } from './onboarding';
+
+const setup = document.querySelector<HTMLElement>('#setup');
+const setupCopy = 'Add an OpenAI API key in Settings before your first answer or draft. A ChatGPT subscription does not include an API key.';
+
+void shouldShowOnboarding().then((show) => {
+  if (!setup) return;
+  setup.hidden = !show;
+  if (show) setup.textContent = setupCopy;
+}).catch(() => {
+  if (!setup) return;
+  setup.hidden = false;
+  setup.textContent = 'Could not check for a saved API key. Open Settings and try again.';
+});
 
 const capture = document.querySelector<HTMLButtonElement>('#capture')!;
 const draft = document.querySelector<HTMLButtonElement>('#draft')!;
