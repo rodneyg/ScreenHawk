@@ -5,10 +5,15 @@ const { test } = require('node:test');
 const { runInNewContext } = require('node:vm');
 const ts = require('typescript');
 
-const script = ts.transpileModule(
-  readFileSync(path.join(__dirname, '../src/onboarding.ts'), 'utf8'),
-  { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } },
-).outputText;
+function transpile(name) {
+  return ts.transpileModule(
+    readFileSync(path.join(__dirname, '../src', name), 'utf8'),
+    { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } },
+  ).outputText;
+}
+
+const script = transpile('onboarding.ts');
+const settingsScript = transpile('settings.ts');
 
 function loadOnboarding(saved) {
   const exports = {};
@@ -20,27 +25,34 @@ function loadOnboarding(saved) {
       Object.assign(saved, values);
     },
   };
-  runInNewContext(script, { chrome: { storage: { local } }, exports }, { filename: 'onboarding.ts' });
+  const chrome = { storage: { local } };
+  runInNewContext(script, {
+    chrome,
+    exports,
+    require(id) {
+      assert.equal(id, './settings');
+      const settingsExports = {};
+      runInNewContext(settingsScript, { chrome, exports: settingsExports }, { filename: 'settings.ts' });
+      return settingsExports;
+    },
+  }, { filename: 'onboarding.ts' });
   return exports;
 }
 
-test('a fresh profile shows onboarding until acknowledged', async () => {
+test('a fresh profile keeps setup guidance until an API key is saved', async () => {
   const saved = {};
-  const { shouldShowOnboarding, acknowledgeOnboarding } = loadOnboarding(saved);
+  const { shouldShowOnboarding } = loadOnboarding(saved);
 
-  assert.equal(await shouldShowOnboarding(), true);
   assert.equal(await shouldShowOnboarding(), true);
   assert.deepEqual(saved, {});
-  await acknowledgeOnboarding();
+  saved.apiKey = '  fixture-key  ';
   assert.equal(await shouldShowOnboarding(), false);
+  assert.deepEqual(saved, { apiKey: '  fixture-key  ' });
 });
 
-test('a new instance keeps onboarding dismissed using saved storage', async () => {
-  const saved = { model: 'custom-model' };
-  await loadOnboarding(saved).acknowledgeOnboarding();
-
-  const reopened = loadOnboarding(saved);
-  assert.equal(await reopened.shouldShowOnboarding(), false);
-  assert.deepEqual(saved, { model: 'custom-model', onboardingAcknowledged: true });
+test('a blank key still needs setup guidance when a model or old flag is saved', async () => {
+  const saved = { model: 'custom-model', apiKey: '   ', onboardingAcknowledged: true };
+  assert.equal(await loadOnboarding(saved).shouldShowOnboarding(), true);
   assert.equal(await loadOnboarding({}).shouldShowOnboarding(), true);
+  assert.equal(await loadOnboarding({ apiKey: 'fixture-key' }).shouldShowOnboarding(), false);
 });

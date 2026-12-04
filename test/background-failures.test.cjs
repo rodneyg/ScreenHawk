@@ -251,3 +251,54 @@ test('canceling a shared question ID only stops the request from its own documen
   assert.equal(interactionHistory.length, 1);
   assert.equal(interactionHistory[0].prompt, question.prompt);
 });
+
+const blockedPage = 'Chrome blocks ScreenHawk on this page. Open a regular website, then try again.';
+const missingField = 'Click a text area on the page, then choose Draft for field again. For a single-line field, choose Choose field.';
+
+async function draft(worker) {
+  const { keptOpen, reply } = worker.dispatch({ action: 'startFormDraft' }, popupSender);
+  assert.equal(keptOpen, true);
+  return structuredClone(await reply);
+}
+
+test('draft for field tells a blocked page and a missing text area apart', { timeout: 2000 }, async (t) => {
+  const restricted = loadWorker(t, { activeTab: { ...tab, url: 'chrome://extensions/' } });
+  assert.deepEqual(await draft(restricted), { ok: false, message: blockedPage });
+  assert.equal(restricted.chrome.scripting.executeScript.mock.callCount(), 0);
+  assert.equal(restricted.chrome.tabs.sendMessage.mock.callCount(), 0);
+
+  const store = loadWorker(t, { activeTab: { ...tab, url: 'https://chromewebstore.google.com/detail/screenhawk' } });
+  store.chrome.scripting.executeScript.mock.mockImplementation(async () => {
+    throw new Error('The extensions gallery cannot be scripted.');
+  });
+  assert.deepEqual(await draft(store), { ok: false, message: blockedPage });
+  assert.equal(store.chrome.tabs.sendMessage.mock.callCount(), 0);
+  assert.equal(store.chrome.tabs.captureVisibleTab.mock.callCount(), 0);
+
+  const noField = loadWorker(t);
+  noField.chrome.tabs.sendMessage.mock.mockImplementation(async () => ({ ok: false }));
+  assert.deepEqual(await draft(noField), { ok: false, message: missingField });
+
+  const ready = loadWorker(t);
+  assert.deepEqual(await draft(ready), { ok: true });
+  assert.deepEqual(ready.chrome.tabs.sendMessage.mock.calls.map(({ arguments: [, message] }) => structuredClone(message)), [
+    { action: 'startFormDraft' },
+  ]);
+
+  const lookupFailed = loadWorker(t);
+  lookupFailed.chrome.tabs.query.mock.mockImplementation(async () => {
+    throw new Error('Tab lookup failed');
+  });
+  assert.deepEqual(await draft(lookupFailed), { ok: false, message: blockedPage });
+
+  const blockedFieldPicker = loadWorker(t);
+  blockedFieldPicker.chrome.scripting.executeScript.mock.mockImplementation(async () => {
+    throw new Error('Cannot access contents of the page.');
+  });
+  const picker = blockedFieldPicker.dispatch({ action: 'activateMagicWand' }, popupSender);
+  assert.equal(picker.keptOpen, true);
+  assert.deepEqual(structuredClone(await picker.reply), {
+    ok: false,
+    message: 'Open a regular web page to choose a field.',
+  });
+});

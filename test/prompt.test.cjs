@@ -91,7 +91,10 @@ const imageModelError = {
 for (const [status, expected] of [
   [401, keyError],
   [403, keyError],
-  [429, { message: 'OpenAI reached a rate or quota limit. Check your API usage or try again later.' }],
+  [429, {
+    message: 'OpenAI reached a rate or quota limit. Check billing in your OpenAI account, or save a different API key in Settings, then try again.',
+    showOptions: true,
+  }],
   [400, imageModelError],
   [404, imageModelError],
   [500, { message: 'OpenAI could not answer right now. Try again.' }],
@@ -119,7 +122,8 @@ for (const [name, content] of [
 
     assert.deepEqual({ ...await askOpenAI(prompt, image, new AbortController().signal) }, {
       ok: false,
-      message: 'OpenAI returned no answer. Try a shorter question or choose another model.',
+      message: 'OpenAI returned no answer. Try a shorter question or choose another model in Settings.',
+      showOptions: true,
     });
   });
 }
