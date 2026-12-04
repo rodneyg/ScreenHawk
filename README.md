@@ -16,7 +16,7 @@ ScreenHawk is a Chrome extension for asking questions about an area of the curre
 
 ## Install unpacked in Chrome
 
-Use Chrome 106 or later and Node.js 24 with npm. From the repository root, run:
+Use desktop Chrome 106 or later and Node.js 24 with npm. Keyboard-only area selection requires Chrome 132 or later. From the repository root, run:
 
 ```sh
 npm ci
