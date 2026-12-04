@@ -245,7 +245,7 @@ function showQuestion(context: { preview: HTMLCanvasElement } | { field: Field }
       <section hidden>
         <h2 id="answer-title" tabindex="-1">Answer</h2>
         <p id="answer"></p>
-        <p id="history-note" class="muted" role="status" hidden>ScreenHawk could not save this answer to history.</p>
+        <p id="history-note" class="muted" role="status" hidden>ScreenHawk could not save this answer to history. Earlier entries are unchanged.</p>
         <p id="insert-error" role="alert" hidden></p>
         <div class="actions">
           <button type="button" class="primary" id="close">Close</button>

@@ -56,11 +56,24 @@ Press **Escape** to close the overlay or cancel selection. Chrome restricts exte
 
 To select a field directly, choose **Choose field** or press **Ctrl+Shift+Z** (**Command+Shift+Z** on Mac). Choose a highlighted editable text area or plain text input, then use **Help me write** to create and review a draft. Press **Escape** to cancel field selection.
 
+## Permissions
+
+The extension manifest requests `activeTab`, `scripting`, and `storage`, and host access to `https://api.openai.com/*`.
+
+| Permission | What the code uses it for |
+| --- | --- |
+| `activeTab` | Temporarily access the active tab when you start a capture or draft. The service worker reads that tab's URL and calls `chrome.tabs.captureVisibleTab` for area questions. |
+| `scripting` | Inject the packaged capture or draft overlay in the current tab on demand. |
+| `storage` | Save the OpenAI API key, model setting, and interaction history with `chrome.storage.local`. The key is limited to trusted extension contexts. |
+| `https://api.openai.com/*` | Send the cropped screenshot and question, or the reviewed field label and draft instructions, to OpenAI Chat Completions when you submit. The key is sent only in the authorization header for that request. |
+
+ScreenHawk does not request standing access to other sites. It uses packaged JavaScript and has no remote code.
+
 ## Privacy
 
-Your key and model setting are saved in local extension storage on this device. ScreenHawk captures the visible tab locally when you start a selection. When you choose **Ask**, it sends just the selected image and question directly to the OpenAI API using your key. When you choose **Generate draft**, the only page or user text ScreenHawk sends is the reviewed field label and the instructions you type. It checks the selected field's value on your device before inserting the draft so it can preserve any changes made while you were drafting. You submit the form yourself. OpenAI handles each request under your API account. The Chrome extension has no developer server or telemetry. The ScreenHawk website does not use analytics or tracking scripts. Chrome Web Store links may include source and campaign tags so the Store can attribute installs. The [website privacy policy](site/privacy.html) explains those tags.
+Your key and model setting are saved in `chrome.storage.local` on this device. ScreenHawk captures the visible tab locally when you start a selection. When you choose **Ask**, it sends just the selected image and question directly to the OpenAI API using your key. When you choose **Generate draft**, the only page or user text ScreenHawk sends is the reviewed field label and the instructions you type. It checks the selected field's value on your device before inserting the draft so it can preserve any changes made while you were drafting. You submit the form yourself. OpenAI handles each request under your API account. The Chrome extension has no developer server or telemetry. The ScreenHawk website does not use analytics or tracking scripts. Chrome Web Store links may include source and campaign tags so the Store can attribute installs. The [website privacy policy](site/privacy.html) explains those tags.
 
-The toolbar popup's **History** shows up to 50 saved captures. Each entry stores the question, answer, timestamp, and compressed selection images on this device, along with the source page title and URL when available. Open a question to review or delete the entry. Choose **Open details** to view the saved selection and open its source page when available. Choose **Clear history** to delete all entries. History excludes form drafts and captures made in incognito windows.
+The toolbar popup's **History** lists up to 50 captures from `chrome.storage.local` on this device. Each entry stores the question, answer, timestamp, a compressed JPEG thumbnail, and a larger compressed selection image when it fits, along with the source page title and URL when available. Open a question to review or delete the entry. Choose **Open details** to view the saved selection. **Revisit original page** opens the source when it is an `http` or `https` address. **Clear history** deletes every entry. A new capture that would exceed Chrome's local storage quota drops the oldest entries until it fits. If that capture still does not fit, earlier entries stay as they are, the answer still appears, and ScreenHawk shows: "ScreenHawk could not save this answer to history. Earlier entries are unchanged." History excludes form drafts and captures made in incognito windows.
 
 ## Test
 
