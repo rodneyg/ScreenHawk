@@ -91,3 +91,15 @@ The browser test loads the built extension in headless Chromium. The full suite 
 
 `changelog/*.md` is the source of truth for the public `/changelog` page. Entries use date, title, status, and prs frontmatter, plus New, Improved, and Fixed bullet groups. Run `npm run changelog:build` after you set an entry to `status: published`. Run `npm run changelog:add` with the GitHub CLI to draft notes for unlisted pull requests merged to main on or after the latest published entry’s UTC date. The Draft changelog workflow pushes a `changelog/pr-<number>` branch and opens a draft pull request when permitted. If GitHub Actions refuses creation, the job succeeds with a compare link in its summary; open the draft from that link and review the entry before publishing. Reruns reuse an existing branch and push updates without force.
 
+
+## Status
+
+<!-- STATUS:START -->
+Pull requests follow the PR standard (rules/PR_STANDARD_RULE.md in agent-queue).
+<!-- STATUS:END -->
+
+## What's new
+
+<!-- WHATS-NEW:START -->
+- 2026-12-04 ci(pr-standard): adopt the shared PR standard and README blocks
+<!-- WHATS-NEW:END -->
