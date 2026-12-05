@@ -6,6 +6,11 @@ const starting = new Set<number>();
 const pending = new Map<string, AbortController>();
 const captureError = 'ScreenHawk could not capture this tab. Try a regular web page and keep it active.';
 
+chrome.runtime.onInstalled?.addListener((details) => {
+  if (details.reason !== 'install') return;
+  void chrome.runtime.openOptionsPage().catch(() => {});
+});
+
 async function startCapture(tab?: chrome.tabs.Tab) {
   if (tab?.id === undefined || !tab.active || !/^https?:\/\//.test(tab.url ?? '')) {
     return { ok: false, message: 'Open a regular web page to start a capture.' };
