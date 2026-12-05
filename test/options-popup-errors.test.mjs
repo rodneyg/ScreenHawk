@@ -428,8 +428,11 @@ test('settings explains where to create a key and what to do after saving', asyn
     await page.locator('#setup').innerText(),
     'Paste an OpenAI API key to ask about a page area or draft field text.',
   );
-  const createKey = page.getByRole('link', { name: 'OpenAI API keys' });
+  const createKey = page.getByRole('link', { name: 'Get a key' });
   assert.equal(await createKey.getAttribute('href'), 'https://platform.openai.com/api-keys');
+  assert.equal(await createKey.getAttribute('target'), '_blank');
+  const relTokens = (await createKey.getAttribute('rel') ?? '').split(/\s+/);
+  assert.ok(relTokens.includes('noopener'), 'Get a key link must include rel noopener');
   assert.match(await page.locator('#key-next').innerText(), /ChatGPT subscription does not include an API key/);
   assert.match(await page.locator('#key-help').innerText(), /Leave the field blank and save to remove the key/);
   assert.match(await page.locator('#model-help').innerText(), /Field drafts use this model for text/);
