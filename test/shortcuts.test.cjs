@@ -13,7 +13,7 @@ const tab = { id: 42, windowId: 7, active: true, url: 'https://example.test/' };
 const image = 'data:image/png;base64,fixture';
 const destination = { documentId: 'capture-document' };
 
-function loadWorker(t, activeTab = tab, rejectAction = false) {
+function loadWorker(t, activeTab = tab, rejectAction = false, apiKey = 'fixture') {
   const calls = [];
   const event = () => ({ addListener: t.mock.fn(), removeListener: t.mock.fn() });
   const track = (name, result) => async (...args) => {
@@ -26,8 +26,19 @@ function loadWorker(t, activeTab = tab, rejectAction = false) {
   };
   const chrome = {
     commands: { onCommand: event() },
-    runtime: { id: 'test-extension', getURL: (file) => `chrome-extension://test/${file}`, onMessage: event() },
-    storage: { local: { setAccessLevel: async () => {} } },
+    runtime: {
+      id: 'test-extension',
+      getURL: (file) => `chrome-extension://test/${file}`,
+      onInstalled: event(),
+      onMessage: event(),
+      openOptionsPage: track('options', undefined),
+    },
+    storage: {
+      local: {
+        setAccessLevel: async () => {},
+        get: async (defaults) => ({ ...defaults, apiKey }),
+      },
+    },
     scripting: {
       executeScript: track('inject', [destination]),
     },
@@ -103,6 +114,16 @@ test('the capture command finds the active tab when Chrome omits it', async (t) 
     ...captureCalls,
     ['title', { tabId: tab.id, title: 'ScreenHawk' }],
     ['badge', { tabId: tab.id, text: '' }],
+  ]);
+});
+
+test('the capture command warns and opens Settings without capturing when the API key is missing', async (t) => {
+  const { calls, dispatch } = loadWorker(t, tab, false, '');
+  await dispatch(captureCommand, tab);
+  assert.deepEqual(calls, [
+    ['title', { tabId: tab.id, title: 'Add your OpenAI API key in Settings before starting a capture.' }],
+    ['badge', { tabId: tab.id, text: '!' }],
+    ['options'],
   ]);
 });
 

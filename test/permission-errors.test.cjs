@@ -24,7 +24,12 @@ function loadWorker(t, { executeScript, captureVisibleTab }) {
       getURL: () => popupUrl,
       onMessage: { addListener: registerMessage },
     },
-    storage: { local: { setAccessLevel: async () => {} } },
+    storage: {
+      local: {
+        setAccessLevel: async () => {},
+        get: async (defaults) => ({ ...defaults, apiKey: 'fixture' }),
+      },
+    },
     scripting: { executeScript: t.mock.fn(executeScript) },
     tabs: {
       query: async () => [tab],
