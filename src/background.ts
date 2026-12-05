@@ -1,12 +1,32 @@
 import { askOpenAI } from './api';
 import { clearHistory, deleteInteraction, saveInteraction } from './history';
+import { readSettings } from './settings';
 
 const restrictedStorage = chrome.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' });
 const starting = new Set<number>();
 const pending = new Map<string, AbortController>();
 const captureError = 'ScreenHawk could not capture this tab. Try a regular web page and keep it active.';
+const missingKeyError = 'Add your OpenAI API key in Settings before starting a capture.';
+
+chrome.runtime.onInstalled?.addListener((details) => {
+  if (details.reason !== 'install') return;
+  void chrome.runtime.openOptionsPage().catch(() => {});
+});
+
+async function hasSavedApiKey(): Promise<boolean> {
+  await restrictedStorage;
+  const { apiKey } = await readSettings();
+  return apiKey.length > 0;
+}
 
 async function startCapture(tab?: chrome.tabs.Tab) {
+  try {
+    if (!(await hasSavedApiKey())) {
+      return { ok: false, message: missingKeyError, showOptions: true };
+    }
+  } catch {
+    return { ok: false, message: missingKeyError, showOptions: true };
+  }
   if (tab?.id === undefined || !tab.active || !/^https?:\/\//.test(tab.url ?? '')) {
     return { ok: false, message: 'Open a regular web page to start a capture.' };
   }
@@ -78,6 +98,9 @@ chrome.commands.onCommand.addListener((command, tab) => {
     const activeTab = tab ?? (await chrome.tabs.query({ active: true, currentWindow: true }))[0];
     const result = await startCapture(activeTab);
     await updateShortcutFeedback(activeTab, result.ok, result.message ?? captureError);
+    if (result.showOptions) {
+      await chrome.runtime.openOptionsPage().catch(() => {});
+    }
   })().catch(() => {});
 });
 

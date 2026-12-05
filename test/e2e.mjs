@@ -132,7 +132,21 @@ try {
   const worker = context.serviceWorkers()[0] || await context.waitForEvent('serviceworker');
   const id = new URL(worker.url()).hostname;
   const base = `chrome-extension://${id}`;
-  const page = context.pages()[0];
+  stage = 'verify first-run install opens Settings with Get a key link';
+  let installOptions;
+  for (let attempt = 0; attempt < 60 && !installOptions; attempt++) {
+    installOptions = context.pages().find((candidate) => candidate.url() === `${base}/options.html`);
+    if (!installOptions) await delay(50);
+  }
+  assert.ok(installOptions, 'first install should open Settings automatically');
+  await installOptions.waitForFunction(() => !document.querySelector('fieldset').disabled);
+  const getKeyLink = installOptions.getByRole('link', { name: 'Get a key' });
+  assert.equal(await getKeyLink.getAttribute('href'), 'https://platform.openai.com/api-keys');
+  assert.equal(await getKeyLink.getAttribute('target'), '_blank');
+  assert.ok((await getKeyLink.getAttribute('rel') ?? '').split(/\s+/).includes('noopener'));
+  await installOptions.close();
+
+  const page = context.pages().find((candidate) => !candidate.url().startsWith(base)) || await context.newPage();
   stage = 'verify translucent popup capture button and hover tint';
   const popupPage = await context.newPage();
   await popupPage.goto(`${base}/popup.html`);
@@ -268,8 +282,26 @@ try {
     assert.match(await control('#answer').innerText(), /73\.19/, 'invoice total missing from answer');
   }
 
+  stage = 'verify missing-key guard blocks capture before overlay and offers Open Settings';
+  const missingKeyPopup = await context.newPage();
+  await missingKeyPopup.goto(`${base}/popup.html`);
+  await missingKeyPopup.getByRole('button', { name: 'Select area' }).click();
+  await missingKeyPopup.locator('#status').getByText('Add your OpenAI API key in Settings before starting a capture.', { exact: true }).waitFor();
+  assert.equal(await overlay.count(), 0, 'missing key must not start capture overlay');
+  assert.equal(requests.length, 0);
+  const openSettingsBtn = missingKeyPopup.getByRole('button', { name: 'Open Settings' });
+  await openSettingsBtn.waitFor({ state: 'visible' });
+  const optionsFromGuardOpened = context.waitForEvent('page');
+  await openSettingsBtn.click();
+  const guardOptions = await optionsFromGuardOpened;
+  await guardOptions.waitForURL(`${base}/options.html`);
+  await guardOptions.close();
+  await missingKeyPopup.close().catch(() => {});
+
   stage = 'verify Ask visibility and click target';
+  await worker.evaluate((apiKey) => chrome.storage.local.set({ apiKey }), 'screenhawk-temp-start-key');
   await capture();
+  await worker.evaluate(() => chrome.storage.local.remove('apiKey'));
   const askButton = control('button[type=submit]');
   assert.equal(await askButton.count(), 1, 'overlay has one Ask button');
   assert.equal(await askButton.isVisible(), false, 'Ask is hidden while selecting an area');
@@ -619,9 +651,9 @@ try {
 
     stage = 'verify touch drag and cancellation at 320x420';
     const priorRequests = requests.length;
-    await worker.evaluate(() => chrome.storage.local.remove('apiKey'));
     await delay(550);
     await capture();
+    await worker.evaluate(() => chrome.storage.local.remove('apiKey'));
     const dispatchTouch = (type, touchPoints = []) =>
       pageCDP.send('Input.dispatchTouchEvent', { type, touchPoints });
 

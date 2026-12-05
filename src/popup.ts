@@ -18,6 +18,7 @@ const capture = document.querySelector<HTMLButtonElement>('#capture')!;
 const draft = document.querySelector<HTMLButtonElement>('#draft')!;
 const wand = document.querySelector<HTMLButtonElement>('#wand')!;
 const status = document.querySelector<HTMLElement>('#status')!;
+const statusSettings = document.querySelector<HTMLButtonElement>('#status-settings');
 const historyList = document.querySelector<HTMLUListElement>('#history-list')!;
 const historyStatus = document.querySelector<HTMLElement>('#history-status')!;
 
@@ -26,11 +27,21 @@ draft.addEventListener('click', () => void start('startFormDraft'));
 
 wand.addEventListener('click', () => void start('activateMagicWand'));
 
+async function openSettings() {
+  try {
+    await chrome.runtime.openOptionsPage();
+    window.close();
+  } catch {
+    status.textContent = 'Could not open settings. Try again.';
+  }
+}
+
 async function start(action: 'startCapture' | 'startFormDraft' | 'activateMagicWand') {
   capture.disabled = true;
   draft.disabled = true;
   wand.disabled = true;
   status.textContent = '';
+  if (statusSettings) statusSettings.hidden = true;
   try {
     const result = await chrome.runtime.sendMessage({ action });
     if (result.ok) {
@@ -38,8 +49,10 @@ async function start(action: 'startCapture' | 'startFormDraft' | 'activateMagicW
       return;
     }
     status.textContent = result.message;
+    if (statusSettings) statusSettings.hidden = !result.showOptions;
   } catch {
     status.textContent = 'Could not start ScreenHawk. Try again.';
+    if (statusSettings) statusSettings.hidden = true;
   } finally {
     capture.disabled = false;
     draft.disabled = false;
@@ -47,15 +60,11 @@ async function start(action: 'startCapture' | 'startFormDraft' | 'activateMagicW
   }
 }
 
-document.querySelector('#settings')!.addEventListener('click', async (event) => {
+document.querySelector('#settings')!.addEventListener('click', (event) => {
   event.preventDefault();
-  try {
-    await chrome.runtime.openOptionsPage();
-    window.close();
-  } catch {
-    status.textContent = 'Could not open settings. Try again.';
-  }
+  void openSettings();
 });
+statusSettings?.addEventListener('click', () => void openSettings());
 
 function renderEntry(entry: HistoryEntry) {
   const row = document.createElement('li');

@@ -181,6 +181,28 @@ for (const failure of ['rejected message', 'missing reply']) {
   });
 }
 
+test('popup shows missing-key guidance with an Open Settings button when capture is blocked', async (t) => {
+  const page = await openPage(t, 'popup', mockPopup, null);
+  const capture = page.getByRole('button', { name: 'Select area' });
+  const openSettings = page.getByRole('button', { name: 'Open Settings' });
+  assert.equal(await openSettings.isHidden(), true);
+
+  await capture.click();
+  await page.evaluate(() => window.fixture.reply({
+    ok: false,
+    message: 'Add your OpenAI API key in Settings before starting a capture.',
+    showOptions: true,
+  }));
+  await expectStatus(page, 'Add your OpenAI API key in Settings before starting a capture.');
+  assert.equal(await openSettings.isVisible(), true);
+  assert.equal(await capture.isEnabled(), true);
+  assert.equal(await page.evaluate(() => window.fixture.closeCalls), 0);
+
+  await openSettings.click();
+  await page.waitForFunction(() => window.fixture.closeCalls === 1);
+  assert.equal(await page.evaluate(() => window.fixture.optionsCalls), 1);
+});
+
 test('popup reports a failed Settings link and closes only after retry succeeds', async (t) => {
   const page = await openPage(t, 'popup', mockPopup, null);
   const settings = page.getByRole('link', { name: 'Settings' });
@@ -406,8 +428,11 @@ test('settings explains where to create a key and what to do after saving', asyn
     await page.locator('#setup').innerText(),
     'Paste an OpenAI API key to ask about a page area or draft field text.',
   );
-  const createKey = page.getByRole('link', { name: 'OpenAI API keys' });
+  const createKey = page.getByRole('link', { name: 'Get a key' });
   assert.equal(await createKey.getAttribute('href'), 'https://platform.openai.com/api-keys');
+  assert.equal(await createKey.getAttribute('target'), '_blank');
+  const relTokens = (await createKey.getAttribute('rel') ?? '').split(/\s+/);
+  assert.ok(relTokens.includes('noopener'), 'Get a key link must include rel noopener');
   assert.match(await page.locator('#key-next').innerText(), /ChatGPT subscription does not include an API key/);
   assert.match(await page.locator('#key-help').innerText(), /Leave the field blank and save to remove the key/);
   assert.match(await page.locator('#model-help').innerText(), /Field drafts use this model for text/);

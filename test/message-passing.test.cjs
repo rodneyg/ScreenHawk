@@ -26,6 +26,7 @@ const thumbnailBytes = 'test-thumbnail';
 
 function loadWorker(t, { apiKey = '', fetch, onWrite } = {}) {
   const registerMessage = t.mock.fn();
+  const registerInstalled = t.mock.fn();
   const registerTabUpdate = t.mock.fn();
   const setBadgeText = t.mock.fn(async () => {});
   const openOptions = t.mock.fn(async () => {});
@@ -70,6 +71,7 @@ function loadWorker(t, { apiKey = '', fetch, onWrite } = {}) {
       runtime: {
         id: sender.id,
         getURL: (file) => `chrome-extension://${sender.id}/${file}`,
+        onInstalled: { addListener: registerInstalled },
         onMessage: { addListener: registerMessage },
         openOptionsPage: openOptions,
       },
@@ -79,13 +81,18 @@ function loadWorker(t, { apiKey = '', fetch, onWrite } = {}) {
     },
   }, { filename });
 
+  assert.equal(registerInstalled.mock.callCount(), 1);
   assert.equal(registerMessage.mock.callCount(), 1);
   assert.equal(registerTabUpdate.mock.callCount(), 1);
+  const [installedListener] = registerInstalled.mock.calls[0].arguments;
   const [listener] = registerMessage.mock.calls[0].arguments;
   return {
     openOptions,
     fetchAnswer,
     setBadgeText,
+    fireInstalled(details) {
+      installedListener(details);
+    },
     updateTab(changeInfo) {
       const [listener] = registerTabUpdate.mock.calls[0].arguments;
       listener(42, changeInfo);
@@ -107,6 +114,23 @@ async function assertReply({ keepsChannelOpen, reply, respond }, expected) {
   assert.deepEqual(structuredClone(await reply), expected);
   assert.equal(respond.mock.callCount(), 1);
 }
+
+test('onInstalled opens Settings only on fresh install, not on update', async (t) => {
+  const worker = loadWorker(t);
+  worker.fireInstalled({ reason: 'update' });
+  worker.fireInstalled({ reason: 'chrome_update' });
+  await new Promise(setImmediate);
+  assert.equal(worker.openOptions.mock.callCount(), 0);
+
+  worker.fireInstalled({ reason: 'install' });
+  await new Promise(setImmediate);
+  assert.equal(worker.openOptions.mock.callCount(), 1);
+
+  worker.openOptions.mock.mockImplementation(async () => { throw new Error('Options page failed'); });
+  assert.doesNotThrow(() => worker.fireInstalled({ reason: 'install' }));
+  await new Promise(setImmediate);
+  assert.equal(worker.openOptions.mock.callCount(), 2);
+});
 
 test('navigation completion clears the shortcut badge', async (t) => {
   const worker = loadWorker(t);

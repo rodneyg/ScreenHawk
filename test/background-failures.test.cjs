@@ -16,10 +16,10 @@ const question = { action: 'ask', id: '1', prompt: 'What is the total?', image: 
 const captureError = 'ScreenHawk could not capture this tab. Try a regular web page and keep it active.';
 const stopped = { ok: false, message: 'The request stopped. Try again.' };
 
-function loadWorker(t, { activeTab = tab, screenshot, fetch } = {}) {
+function loadWorker(t, { activeTab = tab, apiKey = 'fixture', screenshot, fetch } = {}) {
   const listeners = new Set();
   const register = t.mock.fn();
-  const readSettings = t.mock.fn(async (defaults) => ({ ...defaults, apiKey: 'fixture' }));
+  const readSettings = t.mock.fn(async (defaults) => ({ ...defaults, apiKey }));
   const writeHistory = t.mock.fn(async () => {});
   const fetchAnswer = t.mock.fn(fetch ?? (() => assert.fail('unexpected API request')));
   const schedule = t.mock.fn(setTimeout);
@@ -81,6 +81,23 @@ function loadWorker(t, { activeTab = tab, screenshot, fetch } = {}) {
     },
   };
 }
+
+test('missing or blank OpenAI API key stops capture before script injection and offers Settings', { timeout: 2000 }, async (t) => {
+  for (const apiKey of ['', '   ']) {
+    const worker = loadWorker(t, { apiKey });
+    const { scripting, tabs } = worker.chrome;
+    assert.deepEqual(await worker.capture(), {
+      ok: false,
+      message: 'Add your OpenAI API key in Settings before starting a capture.',
+      showOptions: true,
+    });
+    assert.equal(scripting.executeScript.mock.callCount(), 0);
+    assert.equal(tabs.sendMessage.mock.callCount(), 0);
+    assert.equal(tabs.captureVisibleTab.mock.callCount(), 0);
+    assert.equal(worker.listeners.size, 0);
+    assert.equal(worker.fetchAnswer.mock.callCount(), 0);
+  }
+});
 
 test('restricted URLs stop capture before script injection', { timeout: 2000 }, async (t) => {
   for (const url of ['chrome://settings/', 'file:///fixture.html']) {
