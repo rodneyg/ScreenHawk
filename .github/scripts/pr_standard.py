@@ -22,7 +22,7 @@ import sys
 import urllib.error
 import urllib.request
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 TYPES = ("feat", "fix", "docs", "chore", "refactor", "test", "ci", "perf", "build", "style", "revert")
 TITLE_RE = re.compile(r"^(%s)\(([a-z0-9][a-z0-9._/-]*)\)(!)?: (\S.*)$" % "|".join(TYPES))
 BRANCH_RE = re.compile(r"^(%s)/[a-z0-9][a-z0-9._-]*$" % "|".join(TYPES))
@@ -43,6 +43,17 @@ DOC_RE = re.compile(
     r"(?i)(\.(md|mdx|txt|rst)$|^docs/|^LICENSE|^CODEOWNERS$|^\.gitignore$|^\.github/(pull_request_template\.md|ISSUE_TEMPLATE/))"
 )
 UI_RE = re.compile(r"(?i)\.(tsx|jsx|css|scss|html|vue|svelte|swift|storyboard|xib)$")
+# v1.1.0 (Dec 4 2026, zombie-loop fix): test files are not UI and not user-visible. A test-only PR such as
+# SafeDose #874 (components/X.test.tsx) was failing for missing Screenshots/Recordings and README What's new.
+TEST_RE = re.compile(r"(?i)(\.(test|spec)\.[a-z0-9]+$|(^|/)__tests__/|(^|/)__mocks__/|(^|/)(tests?|e2e|evals?)/|(^|/)test_[^/]+\.py$|_test\.(go|py)$|\.snap$)")
+
+
+def is_test(path: str) -> bool:
+    return bool(TEST_RE.search(path or ""))
+
+
+def is_ui(path: str) -> bool:
+    return bool(UI_RE.search(path or "")) and not is_test(path)
 LINE_FIELD_RE = re.compile(r"(?i)^(Proof|README|Screenshots|Recordings):")
 PLACEHOLDERS = {"", "...", "todo", "tbd", "n/a", "na", "none", "-", "wip", "fill me in"}
 ABBREV = re.compile(r"\b(e\.g|i\.e|vs|etc|approx|no|st|dr|mr|mrs|inc|v\d+)\.", re.I)
@@ -155,7 +166,7 @@ def check_body(body: str, files: list[str] | None = None) -> list[str]:
         v = rm.group(1).strip()
         if not (v.lower().startswith("updated") or re.match(r"(?i)not needed,\s*\S.{6,}", v)):
             errs.append("`README:` must be `updated` or `not needed, <reason of 8+ characters>`.")
-    if any(UI_RE.search(f) for f in files):
+    if any(is_ui(f) for f in files):
         for key in ("Screenshots", "Recordings"):
             if not re.search(r"(?mi)^(##[ \t]*)?%s:?" % key, clean):
                 errs.append("UI files changed: add a `%s` line or section (`Not applicable: <reason>` is fine)." % key)
@@ -177,6 +188,9 @@ def check_readme(base_text: str, head_text: str, files: list[str], body: str, la
     nondoc = [f for f in files if not is_doc(f)]
     if not nondoc:
         return []
+    rm_nn = re.search(r"(?mi)^README:[ \t]*not needed,[ \t]*(\S.{6,})$", strip_comments(body))
+    if rm_nn and all(is_test(f) for f in nondoc):
+        return []  # test-only change: nothing user-visible, the body's README line is the record
     head_block = block(head_text or "", WN_START, WN_END)
     base_block = block(base_text or "", WN_START, WN_END)
     changed = head_block is not None and head_block != base_block and re.search(r"(?m)^- \d{4}-\d{2}-\d{2}", head_block or "")

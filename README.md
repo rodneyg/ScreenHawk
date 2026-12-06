@@ -101,6 +101,7 @@ Pull requests follow the PR standard (rules/PR_STANDARD_RULE.md in agent-queue).
 ## What's new
 
 <!-- WHATS-NEW:START -->
+- 2026-12-06 ci(pr-standard): sync pr_standard.py to canonical v1.1.0 and close the todo feeder item
 - 2026-12-05 fix(content): render model responses as text
 - 2026-12-04 feat(first-run): open Settings on install, guard capture on missing key, add Get a key link
 - 2026-12-04 ci(pr-standard): adopt the shared PR standard and README blocks
