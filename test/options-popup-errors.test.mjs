@@ -228,10 +228,10 @@ const entry = {
 };
 
 // Each deleteInteraction or clearHistory request stays pending until the test settles it.
-function mockHistory({ entry, failFirstRead }) {
+function mockHistory({ entry, failFirstRead, confirm = true }) {
   const fixture = { messages: [] };
   window.fixture = fixture;
-  window.confirm = () => true;
+  window.confirm = () => confirm;
   window.chrome = {
     storage: {
       local: {
@@ -270,6 +270,19 @@ function settle(page, failure) {
     else window.fixture.reply({ ok: failure === 'none' });
   }, failure);
 }
+
+test('popup leaves history unchanged when clearing is cancelled', async (t) => {
+  const page = await openPage(t, 'popup', mockHistory, { entry, confirm: false });
+  const clear = page.getByRole('button', { name: 'Clear history' });
+
+  await clear.click();
+
+  assert.equal(await page.getByRole('listitem').count(), 1);
+  assert.equal(await page.getByText(entry.prompt, { exact: true }).count(), 1);
+  assert.equal(await clear.isEnabled(), true);
+  assert.equal(await page.locator('#history-status').textContent(), '');
+  assert.deepEqual(await page.evaluate(() => window.fixture.messages), []);
+});
 
 test('popup explains a history read failure and loads history when reopened', async (t) => {
   const page = await openPage(t, 'popup', mockHistory, { entry, failFirstRead: true });
