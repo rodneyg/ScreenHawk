@@ -427,7 +427,9 @@ try {
     assert.equal(await secondTab.locator('#screenhawk-overlay').count(), 0, 'the second tab must not receive an overlay');
     console.log('PASS two-tab timing | response held until second tab active | answer reached initiating tab only');
     await secondTab.close();
-    await page.bringToFront();
+    assert.equal(page.isClosed(), false, 'the original tab stays open after the active second tab closes');
+    const [restoredTab] = await worker.evaluate((windowId) => chrome.tabs.query({ active: true, windowId }), initiatingTab.windowId);
+    assert.equal(restoredTab?.id, initiatingTab.id, 'closing the second tab restores the original tab');
   } else {
     stage = 'assert that answer contains 73.19';
     await assertAnswer();
