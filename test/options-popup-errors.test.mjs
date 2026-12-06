@@ -470,3 +470,13 @@ test('settings hides key creation guidance when a key is already saved', async (
   assert.equal(await page.getByLabel('OpenAI API key').inputValue(), 'fixture-key');
   assert.equal(await page.getByLabel('Vision model').inputValue(), 'fixture-model');
 });
+
+test('popup gives each history entry unique control names and a named list', async (t) => {
+  const page = await openPage(t, 'popup', mockHistory, { entry });
+  await page.getByText(entry.prompt, { exact: true }).waitFor();
+  assert.equal(await page.getByRole('list', { name: 'History' }).count(), 1);
+  const remove = page.getByRole('button', { name: `Delete entry: ${entry.prompt}`, includeHidden: true });
+  const open = page.getByRole('link', { name: `Open details: ${entry.prompt} (opens in a new tab)`, includeHidden: true });
+  assert.equal(await remove.count(), 1);
+  assert.equal(await open.count(), 1);
+});
