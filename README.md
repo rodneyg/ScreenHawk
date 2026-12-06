@@ -101,6 +101,7 @@ Pull requests follow the PR standard (rules/PR_STANDARD_RULE.md in agent-queue).
 ## What's new
 
 <!-- WHATS-NEW:START -->
+- 2026-12-06 fix(popup): name history controls and keep focus outlines visible
 - 2026-12-05 fix(content): render model responses as text
 - 2026-12-04 feat(first-run): open Settings on install, guard capture on missing key, add Get a key link
 - 2026-12-04 ci(pr-standard): adopt the shared PR standard and README blocks

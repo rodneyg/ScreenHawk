@@ -93,6 +93,7 @@ function renderEntry(entry: HistoryEntry) {
   remove.className = 'history-delete';
   remove.type = 'button';
   remove.textContent = 'Delete entry';
+  remove.setAttribute('aria-label', `Delete entry: ${entry.prompt}`);
   remove.addEventListener('click', async () => {
     remove.disabled = true;
     try {
@@ -112,6 +113,7 @@ function renderEntry(entry: HistoryEntry) {
   viewer.href = `interaction-viewer.html?id=${encodeURIComponent(entry.id)}`;
   viewer.target = '_blank';
   viewer.textContent = 'Open details';
+  viewer.setAttribute('aria-label', `Open details: ${entry.prompt} (opens in a new tab)`);
   details.append(summary, answer, viewer, remove);
   row.append(preview, details);
   return row;
