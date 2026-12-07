@@ -138,6 +138,25 @@ test('revisit opens a saved capture and its http page', async () => {
   assert.equal(await revisitInteraction(entry.id), undefined);
 });
 
+test('revisit ignores malformed rows while finding a valid saved capture', async () => {
+  const { saveInteraction, readHistory, revisitInteraction, revisitPageUrl } = loadHistory({
+    initial: { interactionHistory: [
+      null,
+      { id: 'broken-date', timestamp: 'yesterday', prompt: 'bad', answer: 'bad', thumbnail: 'x' },
+      { id: 'no-prompt', timestamp: 1_700_000_000_000, answer: 'bad', thumbnail: 'x' },
+    ] },
+  });
+  await saveInteraction('Valid question', 'Valid answer', image, signal(), {
+    url: 'https://example.test/saved', title: 'Saved page',
+  });
+  const [valid] = await readHistory();
+
+  assert.equal((await revisitInteraction(valid.id)).prompt, 'Valid question');
+  assert.equal(revisitPageUrl(await revisitInteraction(valid.id)), 'https://example.test/saved');
+  assert.equal(await revisitInteraction('broken-date'), undefined);
+  assert.equal(await revisitInteraction('no-prompt'), undefined);
+});
+
 test('quota-full storage keeps the newest capture that fits and leaves history unchanged when nothing fits', async () => {
   const tight = loadHistory({
     quota: 10 * 1024 * 1024,
