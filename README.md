@@ -71,6 +71,10 @@ The extension manifest requests `activeTab`, `scripting`, and `storage`, and hos
 
 ScreenHawk does not request standing access to other sites. It uses packaged JavaScript and has no remote code.
 
+## Usage measurement
+
+Read the aggregate ScreenHawk user count in the Chrome Web Store Developer Dashboard. The Store does not provide an exact weekly active count publicly. See [usage measurement](docs/usage-measurement.md) for the metric definition and read steps. ScreenHawk does not send extension usage or browsing data to a developer server.
+
 ## Privacy
 
 Your key and model setting are saved in `chrome.storage.local` on this device. ScreenHawk captures the visible tab locally when you start a selection. When you choose **Ask**, it sends just the selected image and question directly to the OpenAI API using your key. When you choose **Generate draft**, the only page or user text ScreenHawk sends is the reviewed field label and the instructions you type. It checks the selected field's value on your device before inserting the draft so it can preserve any changes made while you were drafting. You submit the form yourself. OpenAI handles each request under your API account. The Chrome extension has no developer server or telemetry. The ScreenHawk website does not use analytics or tracking scripts. Chrome Web Store links may include source and campaign tags so the Store can attribute installs. The [website privacy policy](site/privacy.html) explains those tags.
@@ -101,6 +105,8 @@ Pull requests follow the PR standard (rules/PR_STANDARD_RULE.md in agent-queue).
 ## What's new
 
 <!-- WHATS-NEW:START -->
+- 2026-12-08 docs(usage): document aggregate Store user counts
+- 2026-12-08 docs(usage): document aggregate Chrome Web Store usage measurement
 - 2026-12-06 test(e2e): verify original tab after closing second tab
 - 2026-12-06 ci(pr-standard): sync pr_standard.py to canonical v1.1.0 and close the todo feeder item
 - 2026-12-05 fix(content): render model responses as text
