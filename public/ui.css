@@ -29,7 +29,7 @@ fieldset button { justify-self: start; }
 [role=status] { margin: 0; color: #b5f4e2; }
 [role=status]:empty { display: none; }
 .popup [role=status], .options [role=status] { margin-top: 10px; }
-.popup #status-settings { margin-top: 8px; }
+.popup #status-settings { margin-top: 8px; min-height: 44px; }
 .history { border-top: 1px solid #35515f; margin-top: 16px; padding-top: 12px; }
 .history h2 { font-size: 16px; margin: 0; }
 #history-list { list-style: none; margin: 0; padding: 0; max-height: 370px; overflow-y: auto; }
