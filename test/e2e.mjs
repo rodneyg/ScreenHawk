@@ -291,6 +291,9 @@ try {
   assert.equal(requests.length, 0);
   const openSettingsBtn = missingKeyPopup.getByRole('button', { name: 'Open Settings' });
   await openSettingsBtn.waitFor({ state: 'visible' });
+  const openSettingsBox = await openSettingsBtn.boundingBox();
+  assert.ok(openSettingsBox && openSettingsBox.width >= 44 && openSettingsBox.height >= 44,
+    `error state Open Settings should be at least 44 by 44 CSS pixels (got ${JSON.stringify(openSettingsBox)})`);
   const optionsFromGuardOpened = context.waitForEvent('page');
   await openSettingsBtn.click();
   const guardOptions = await optionsFromGuardOpened;
@@ -563,6 +566,19 @@ try {
     const settingsLink = popupPage.getByRole('link', { name: 'Settings', exact: true });
     const box = await settingsLink.boundingBox();
     assert.ok(box && box.height >= 44, 'Settings link should be at least 44 CSS pixels tall');
+    assert.ok(box.width >= 44, 'Settings link should be at least 44 CSS pixels wide');
+    const textGaps = await settingsLink.evaluate((link) => {
+      const range = document.createRange();
+      range.selectNodeContents(link);
+      const text = range.getBoundingClientRect();
+      const area = link.getBoundingClientRect();
+      return { top: text.top - area.top, bottom: area.bottom - text.bottom };
+    });
+    assert.ok(Math.abs(textGaps.top - textGaps.bottom) <= 2,
+      `Settings label should be vertically centered in its touch area (gaps ${JSON.stringify(textGaps)})`);
+    const tapPoint = { x: box.x + box.width / 2, y: box.y + box.height - 4 };
+    assert.equal(await popupPage.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.id, tapPoint), 'settings',
+      'the lower edge of the enlarged Settings area should still hit the link');
     await popupPage.close();
   }
 

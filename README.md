@@ -105,6 +105,7 @@ Pull requests follow the PR standard (rules/PR_STANDARD_RULE.md in agent-queue).
 ## What's new
 
 <!-- WHATS-NEW:START -->
+- 2026-12-08 fix(popup): keep the Settings touch target centered and test its width
 - 2026-12-08 docs(usage): document aggregate Store user counts
 - 2026-12-08 docs(usage): document aggregate Chrome Web Store usage measurement
 - 2026-12-06 test(e2e): verify original tab after closing second tab
