@@ -27,6 +27,9 @@ test('sitemap.xml lists every public page exactly once', () => {
 
 test('landing page has the Web Store install link, canonical and og:image', () => {
   assert.match(index, new RegExp(`class="button button-primary"[^>]*href="${storeUrl}"`));
+  assert.match(index, new RegExp(`class="button button-primary"[^>]*>Add to Chrome</a>`));
+  assert.doesNotMatch(index, /class="button button-primary"[^>]*aria-disabled/);
+  assert.doesNotMatch(index, /Coming soon to the Chrome Web Store/);
   assert.match(index, new RegExp(`<link rel="canonical" href="${origin}/">`));
   assert.match(index, new RegExp(`<meta property="og:image" content="${origin}/assets/social\\.png">`));
   assert.ok(existsSync(join(site, 'assets/social.png')));
