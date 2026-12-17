@@ -609,6 +609,7 @@ try {
     await assertFocused(invoiceActions);
     await capture();
     await assertFocused(control('dialog'));
+    await assertInViewport(control('dialog'), narrow);
     const keyboardRequests = requests.length;
     await page.keyboard.press('Enter');
     await page.keyboard.press('ArrowRight');
@@ -640,6 +641,7 @@ try {
     await page.keyboard.press('Space');
     await control('#question').waitFor();
     await assertFocused(control('#question'));
+    await assertInViewport(control('dialog'), narrow);
     assert.ok(await control('button[type=submit]').isEnabled());
     assert.equal(requests.length, keyboardRequests, 'selection alone sends no request');
     await page.screenshot({ scale: 'css', path: path.join(evidence, 'keyboard-question.png') });
@@ -657,6 +659,7 @@ try {
     const answerTitle = control('#answer-title');
     const closeAnswer = control('#close');
     await assertFocused(answerTitle);
+    await assertInViewport(control('dialog'), narrow);
     for (const locator of [answerTitle, control('#answer'), closeAnswer]) {
       await assertInViewport(locator, narrow);
     }
@@ -727,6 +730,7 @@ try {
     // The missing-key error can extend the dialog. Keyboard focus must scroll Cancel into view.
     await page.keyboard.press('Shift+Tab');
     await assertFocused(cancel);
+    await assertInViewport(control('dialog'), narrow);
     for (const locator of [control('#error'), control('#options'), cancel, ask]) {
       await assertInViewport(locator, narrow);
     }
