@@ -8,9 +8,12 @@ const pending = new Map<string, AbortController>();
 const captureError = 'ScreenHawk could not capture this tab. Try a regular web page and keep it active.';
 const missingKeyError = 'Add your OpenAI API key in Settings before starting a capture.';
 
+export const demoPageUrl = 'https://screenhawk.rodneygainous.com/demo';
+
 chrome.runtime.onInstalled?.addListener((details) => {
   if (details.reason !== 'install') return;
-  void chrome.runtime.openOptionsPage().catch(() => {});
+  // Show the job first: a sample invoice with try-it steps and the key setup steps.
+  void Promise.resolve().then(() => chrome.tabs.create({ url: demoPageUrl })).catch(() => chrome.runtime.openOptionsPage()).catch(() => {});
 });
 
 async function hasSavedApiKey(): Promise<boolean> {

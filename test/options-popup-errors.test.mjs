@@ -366,7 +366,7 @@ for (const [label, action] of starts) {
 }
 
 const savedSettingsMessage = 'Settings saved on this device. Go back to the page and submit your question or draft. If that window is closed, choose Select area or Draft for field again.';
-const readyIntro = 'Select an area and ask a question. Click a text area, then Draft for field. For a single-line field, use Choose field.';
+const readyIntro = 'Select an area of the page and ask a question about it, such as a total, chart, or table. Draft for field and Choose field help you write in a text field.';
 const setupIntro = 'Add an OpenAI API key in Settings before your first answer or draft. A ChatGPT subscription does not include an API key.';
 
 function mockExtensionStorage(stored) {
