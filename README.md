@@ -105,6 +105,7 @@ Pull requests follow the PR standard (rules/PR_STANDARD_RULE.md in agent-queue).
 ## What's new
 
 <!-- WHATS-NEW:START -->
+- 2026-12-25 chore(release): bump extension version to 1.0.3
 - 2026-12-17 test(site): assert enabled Chrome Web Store install link
 - 2026-12-08 fix(popup): keep the Settings touch target centered and test its width
 - 2026-12-08 docs(usage): document aggregate Store user counts
