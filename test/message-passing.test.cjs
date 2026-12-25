@@ -30,6 +30,7 @@ function loadWorker(t, { apiKey = '', fetch, onWrite } = {}) {
   const registerTabUpdate = t.mock.fn();
   const setBadgeText = t.mock.fn(async () => {});
   const openOptions = t.mock.fn(async () => {});
+  const createTab = t.mock.fn(async () => ({ id: 7 }));
   const fetchAnswer = t.mock.fn(fetch ?? (async () => {
     throw new Error('Unexpected fetch');
   }));
@@ -67,7 +68,7 @@ function loadWorker(t, { apiKey = '', fetch, onWrite } = {}) {
     chrome: {
       action: { setBadgeText },
       commands: { onCommand: { addListener() {} } },
-      tabs: { onUpdated: { addListener: registerTabUpdate } },
+      tabs: { onUpdated: { addListener: registerTabUpdate }, create: createTab },
       runtime: {
         id: sender.id,
         getURL: (file) => `chrome-extension://${sender.id}/${file}`,
@@ -88,6 +89,7 @@ function loadWorker(t, { apiKey = '', fetch, onWrite } = {}) {
   const [listener] = registerMessage.mock.calls[0].arguments;
   return {
     openOptions,
+    createTab,
     fetchAnswer,
     setBadgeText,
     fireInstalled(details) {
@@ -115,19 +117,30 @@ async function assertReply({ keepsChannelOpen, reply, respond }, expected) {
   assert.equal(respond.mock.callCount(), 1);
 }
 
-test('onInstalled opens Settings only on fresh install, not on update', async (t) => {
+test('onInstalled opens the sample invoice demo only on fresh install, not on update', async (t) => {
   const worker = loadWorker(t);
   worker.fireInstalled({ reason: 'update' });
   worker.fireInstalled({ reason: 'chrome_update' });
   await new Promise(setImmediate);
+  assert.equal(worker.createTab.mock.callCount(), 0);
   assert.equal(worker.openOptions.mock.callCount(), 0);
 
   worker.fireInstalled({ reason: 'install' });
   await new Promise(setImmediate);
-  assert.equal(worker.openOptions.mock.callCount(), 1);
+  assert.equal(worker.createTab.mock.callCount(), 1);
+  assert.equal(worker.createTab.mock.calls[0].arguments[0].url, 'https://screenhawk.rodneygainous.com/demo');
+  assert.equal(worker.openOptions.mock.callCount(), 0);
+
+  worker.createTab.mock.mockImplementation(async () => { throw new Error('Tab failed'); });
+  assert.doesNotThrow(() => worker.fireInstalled({ reason: 'install' }));
+  await new Promise(setImmediate);
+  await new Promise(setImmediate);
+  assert.equal(worker.createTab.mock.callCount(), 2);
+  assert.equal(worker.openOptions.mock.callCount(), 1, 'falls back to Settings when the demo tab cannot open');
 
   worker.openOptions.mock.mockImplementation(async () => { throw new Error('Options page failed'); });
   assert.doesNotThrow(() => worker.fireInstalled({ reason: 'install' }));
+  await new Promise(setImmediate);
   await new Promise(setImmediate);
   assert.equal(worker.openOptions.mock.callCount(), 2);
 });

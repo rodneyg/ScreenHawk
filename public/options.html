@@ -31,7 +31,15 @@
       </fieldset>
       <p id="status" role="status"></p>
     </form>
-    <p id="key-next" class="muted">Create a key in your OpenAI API account. A ChatGPT subscription does not include an API key. <a id="get-key" href="https://platform.openai.com/api-keys" target="_blank" rel="noopener noreferrer">Get a key</a></p>
+    <div id="key-next" class="muted">
+      <p>To get a key:</p>
+      <ol id="key-steps">
+        <li>Open <a id="get-key" href="https://platform.openai.com/api-keys" target="_blank" rel="noopener noreferrer">Get a key</a> and sign in to your OpenAI API account.</li>
+        <li>Make sure the API account has billing set up. A ChatGPT subscription does not include an API key.</li>
+        <li>Create a secret key, copy it, paste it above, and click Save settings.</li>
+      </ol>
+      <p>Want to see how it works first? <a id="try-demo" href="https://screenhawk.rodneygainous.com/demo" target="_blank" rel="noopener noreferrer">Try the sample invoice</a>.</p>
+    </div>
   </main>
 </body>
 </html>

@@ -212,6 +212,19 @@ function showQuestion(context: { preview: HTMLCanvasElement } | { field: Field }
       button:disabled { opacity: .6; cursor: wait; }
       :focus-visible { outline: 2px solid #77f1cf; outline-offset: 3px; }
       #answer { white-space: pre-wrap; overflow-wrap: anywhere; }
+      .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+      .chips button.chip { font-size: 13px; font-weight: 500; padding: 4px 10px; border-radius: 999px; }
+      @media (max-height: 520px), (max-width: 380px) {
+        dialog { padding: 14px 16px; }
+        h2 { margin-bottom: 8px; }
+        textarea { min-height: 56px; }
+        .chips { margin-top: 6px; gap: 4px; }
+        .chips button.chip { font-size: 12px; padding: 2px 8px; }
+        #sharing { display: block; margin-top: 6px; }
+        .actions { margin-top: 10px; }
+      }
+      #copy-status { margin: 8px 0 0; min-height: 0; }
+      #copy-status:empty { display: none; }
       [hidden] { display: none !important; }
   `);
   root.adoptedStyleSheets = [styles];
@@ -234,6 +247,12 @@ function showQuestion(context: { preview: HTMLCanvasElement } | { field: Field }
         </div>
         <label id="question-label" for="question" class="muted">Question</label>
         <textarea id="question" rows="3" maxlength="2000" required></textarea>
+        <div id="chips" class="chips" role="group" aria-label="Suggested questions" hidden>
+          <button type="button" class="chip">What is the total?</button>
+          <button type="button" class="chip">Summarize this</button>
+          <button type="button" class="chip">Explain this chart</button>
+          <button type="button" class="chip">Extract as table</button>
+        </div>
         <small id="sharing">ScreenHawk sends your selection and question to OpenAI when you click Ask. Successful answers are saved with a compressed image and source page information in local history.</small>
         <p id="error" role="alert" hidden></p>
         <a id="options" href="#" hidden>Open ScreenHawk settings</a>
@@ -245,9 +264,11 @@ function showQuestion(context: { preview: HTMLCanvasElement } | { field: Field }
       <section hidden>
         <h2 id="answer-title" tabindex="-1">Answer</h2>
         <p id="answer"></p>
+        <p id="copy-status" class="muted" role="status"></p>
         <p id="history-note" class="muted" role="status" hidden>ScreenHawk could not save this answer to history. Earlier entries are unchanged.</p>
         <p id="insert-error" role="alert" hidden></p>
         <div class="actions">
+          <button type="button" id="copy">Copy answer</button>
           <button type="button" class="primary" id="close">Close</button>
           <button type="button" class="primary" id="insert" hidden>Use draft</button>
         </div>
@@ -272,6 +293,34 @@ function showQuestion(context: { preview: HTMLCanvasElement } | { field: Field }
   const heading = root.querySelector<HTMLElement>('#answer-title')!;
   const answer = root.querySelector<HTMLParagraphElement>('#answer')!;
   const insert = root.querySelector<HTMLButtonElement>('#insert')!;
+  const chips = root.querySelector<HTMLDivElement>('#chips')!;
+  const copy = root.querySelector<HTMLButtonElement>('#copy')!;
+  const copyStatus = root.querySelector<HTMLParagraphElement>('#copy-status')!;
+  if (!drafting) chips.hidden = false;
+  else copy.textContent = 'Copy draft';
+  for (const chip of chips.querySelectorAll<HTMLButtonElement>('button.chip')) {
+    chip.addEventListener('click', (event) => {
+      if (!event.isTrusted || question.readOnly) return;
+      question.value = chip.textContent ?? '';
+      question.focus();
+      question.setSelectionRange(question.value.length, question.value.length);
+    });
+  }
+  copy.addEventListener('click', async (event) => {
+    if (!event.isTrusted) return;
+    const text = answer.textContent ?? '';
+    try {
+      await navigator.clipboard.writeText(text);
+      copyStatus.textContent = drafting ? 'Draft copied.' : 'Answer copied.';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents(answer);
+      const selection = window.getSelection();
+      selection?.removeAllRanges();
+      selection?.addRange(range);
+      copyStatus.textContent = 'Could not copy automatically. The text is selected, so copy it with your keyboard.';
+    }
+  });
   let start: Point | undefined;
   let pointer: number | undefined;
   let keyboardPoint: Point | undefined;

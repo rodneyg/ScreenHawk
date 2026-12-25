@@ -132,18 +132,28 @@ try {
   const worker = context.serviceWorkers()[0] || await context.waitForEvent('serviceworker');
   const id = new URL(worker.url()).hostname;
   const base = `chrome-extension://${id}`;
-  stage = 'verify first-run install opens Settings with Get a key link';
-  let installOptions;
-  for (let attempt = 0; attempt < 60 && !installOptions; attempt++) {
-    installOptions = context.pages().find((candidate) => candidate.url() === `${base}/options.html`);
-    if (!installOptions) await delay(50);
+  stage = 'verify first-run install opens the sample invoice demo page';
+  let installDemo;
+  for (let attempt = 0; attempt < 60 && !installDemo; attempt++) {
+    installDemo = context.pages().find((candidate) => candidate.url().startsWith('https://screenhawk.rodneygainous.com/demo'));
+    if (!installDemo) await delay(50);
   }
-  assert.ok(installOptions, 'first install should open Settings automatically');
+  assert.ok(installDemo, 'first install should open the sample invoice demo page automatically');
+  assert.equal(context.pages().some((candidate) => candidate.url() === `${base}/options.html`), false,
+    'first install should not open the Settings key form');
+  await installDemo.close();
+
+  stage = 'verify Settings still offers the Get a key link and the demo link';
+  const installOptions = await context.newPage();
+  await installOptions.goto(`${base}/options.html`);
   await installOptions.waitForFunction(() => !document.querySelector('fieldset').disabled);
   const getKeyLink = installOptions.getByRole('link', { name: 'Get a key' });
   assert.equal(await getKeyLink.getAttribute('href'), 'https://platform.openai.com/api-keys');
   assert.equal(await getKeyLink.getAttribute('target'), '_blank');
   assert.ok((await getKeyLink.getAttribute('rel') ?? '').split(/\s+/).includes('noopener'));
+  assert.equal(await installOptions.getByRole('link', { name: 'Try the sample invoice' }).getAttribute('href'),
+    'https://screenhawk.rodneygainous.com/demo');
+  await installOptions.screenshot({ scale: 'css', path: path.join(evidence, '00-settings-key-steps.png') });
   await installOptions.close();
 
   const page = context.pages().find((candidate) => !candidate.url().startsWith(base)) || await context.newPage();
@@ -648,6 +658,11 @@ try {
 
     stage = 'verify keyboard submission and answer layout at 320x420';
     await page.keyboard.type(question);
+    const chips = ['What is the total?', 'Summarize this', 'Explain this chart', 'Extract as table'];
+    for (const chip of chips) {
+      await page.keyboard.press('Tab');
+      await assertFocused(control('#chips').getByRole('button', { name: chip }));
+    }
     await page.keyboard.press('Tab');
     await assertFocused(control('#cancel'));
     await page.keyboard.press('Tab');
@@ -663,6 +678,8 @@ try {
     for (const locator of [answerTitle, control('#answer'), closeAnswer]) {
       await assertInViewport(locator, narrow);
     }
+    await page.keyboard.press('Tab');
+    await assertFocused(control('#copy'));
     await page.keyboard.press('Tab');
     await assertFocused(closeAnswer);
     await page.keyboard.press('Escape');
@@ -709,16 +726,24 @@ try {
       await assertInViewport(locator, narrow);
     }
     await page.keyboard.type(question);
+    const promptChips = ['What is the total?', 'Summarize this', 'Explain this chart', 'Extract as table'];
+    for (const chip of promptChips) {
+      await page.keyboard.press('Tab');
+      await assertFocused(control('#chips').getByRole('button', { name: chip }));
+    }
     await page.keyboard.press('Tab');
     await assertFocused(cancel);
     await page.keyboard.press('Tab');
     await assertFocused(ask);
     await page.keyboard.press('Shift+Tab');
     await assertFocused(cancel);
+    for (const chip of [...promptChips].reverse()) {
+      await page.keyboard.press('Shift+Tab');
+      await assertFocused(control('#chips').getByRole('button', { name: chip }));
+    }
     await page.keyboard.press('Shift+Tab');
     await assertFocused(prompt);
-    await page.keyboard.press('Tab');
-    await page.keyboard.press('Tab');
+    for (let step = 0; step < promptChips.length + 2; step++) await page.keyboard.press('Tab');
     await assertFocused(ask);
     await page.keyboard.press('Enter');
     await control('#error').waitFor({ state: 'visible' });
@@ -979,6 +1004,61 @@ try {
     assert.equal(page.url(), `${origin}/form`);
     if (process.env.SCREENHAWK_PICKER_MEDIA) await delay(1100);
     console.log('PASS field selection, password exclusion, text-only draft, explicit insertion and no form submission');
+  }
+
+  if (!real) {
+    stage = 'verify suggested question chips and Copy answer on the sample invoice';
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin });
+    await page.setViewportSize(size);
+    await page.goto(`${origin}/`);
+    await page.bringToFront();
+    const chipRequests = requests.length;
+    await capture();
+    const invoiceTotal = page.getByText('HAWK-4821 invoice total $73.19');
+    const totalBox = await invoiceTotal.boundingBox();
+    await page.mouse.move(totalBox.x - 8, totalBox.y - 8);
+    await page.mouse.down();
+    await page.mouse.move(totalBox.x + totalBox.width + 8, totalBox.y + totalBox.height + 8, { steps: 6 });
+    await page.mouse.up();
+    await control('#question').waitFor();
+    assert.equal(await control('#chips').isVisible(), true, 'area questions show suggested question chips');
+    await page.screenshot({ scale: 'css', path: path.join(evidence, '08-question-chips.png') });
+    await control('#chips').getByRole('button', { name: 'What is the total?' }).click();
+    assert.equal(await control('#question').inputValue(), 'What is the total?');
+    assert.equal(requests.length, chipRequests, 'choosing a suggested question sends no request');
+    await control('button[type=submit]').click();
+    await control('#answer').waitFor();
+    await control('#copy').click();
+    await control('#copy-status').filter({ hasText: 'Answer copied.' }).waitFor();
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    assert.equal(copied, await control('#answer').innerText(), 'Copy answer puts the answer text on the clipboard');
+    await page.screenshot({ scale: 'css', path: path.join(evidence, '09-answer-copied.png') });
+    await control('#close').click();
+    await overlay.waitFor({ state: 'detached' });
+
+    stage = 'verify the demo page renders the sample invoice and setup steps';
+    const demoPage = await context.newPage();
+    await demoPage.route('https://screenhawk.rodneygainous.com/**', async (route) => {
+      const { pathname } = new URL(route.request().url());
+      const file = pathname === '/demo' ? 'demo.html' : pathname.replace(/^\//, '');
+      try {
+        const body = await readFile(path.join(repo, 'site', file));
+        await route.fulfill({ body, contentType: file.endsWith('.css') ? 'text/css' : file.endsWith('.png') ? 'image/png' : 'text/html' });
+      } catch {
+        await route.fulfill({ status: 404, body: 'missing' });
+      }
+    });
+    await demoPage.setViewportSize(size);
+    await demoPage.goto('https://screenhawk.rodneygainous.com/demo');
+    assert.equal(await demoPage.locator('#invoice-total').isVisible(), true);
+    assert.match(await demoPage.locator('h1').innerText(), /Ask about the invoice total/);
+    assert.equal(await demoPage.getByRole('link', { name: 'OpenAI API keys' }).getAttribute('href'), 'https://platform.openai.com/api-keys');
+    await demoPage.screenshot({ scale: 'css', path: path.join(evidence, '10-demo-page.png'), fullPage: true });
+    await demoPage.setViewportSize({ width: 390, height: 844 });
+    assert.equal(await demoPage.evaluate(() => document.documentElement.scrollWidth <= 390), true, 'demo page fits a phone width');
+    await demoPage.screenshot({ scale: 'css', path: path.join(evidence, '11-demo-page-mobile.png'), fullPage: true });
+    await demoPage.close();
+    console.log('PASS suggested question chips, Copy answer clipboard, and demo page render');
   }
 
   console.log(`PASS ${real ? 'real OpenAI' : 'local mock'} | ${defaultModel} | 73.19 in the on-page answer | shortcut ${shortcut.shortcut}`);
