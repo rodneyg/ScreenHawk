@@ -105,6 +105,7 @@ Pull requests follow the PR standard (rules/PR_STANDARD_RULE.md in agent-queue).
 ## What's new
 
 <!-- WHATS-NEW:START -->
+- 2026-12-25 fix(site): link the demo from every page and add demo share metadata
 - 2026-12-25 feat(onboarding): open a sample invoice demo on install and add question chips and Copy answer
 - 2026-12-25 chore(release): bump extension version to 1.0.3
 - 2026-12-17 test(site): assert enabled Chrome Web Store install link

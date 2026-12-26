@@ -39,3 +39,40 @@ test('landing page links directly to the OpenAI API rates', () => {
   const apiPricingLinks = [...index.matchAll(/<a\b[^>]*\bhref="([^"]+)"[^>]*>OpenAI API pricing<\/a>/g)];
   assert.deepEqual(apiPricingLinks.map((match) => match[1]), ['https://developers.openai.com/api/docs/pricing']);
 });
+
+const publicPages = readdirSync(site, { withFileTypes: true })
+  .filter(file => file.isFile() && file.name.endsWith('.html') && !file.name.endsWith('.template.html'))
+  .map(file => file.name);
+
+test('every public page links to the sample invoice demo', () => {
+  for (const name of publicPages) {
+    const html = readFileSync(join(site, name), 'utf8');
+    assert.match(html, /<a href="\/demo"(?: aria-current="page")?>Demo<\/a>/, name + ' should link to /demo in the main nav');
+  }
+  assert.match(index, /<a class="button" href="\/demo">Try the demo<\/a>/);
+});
+
+test('demo page has Open Graph and Twitter card metadata', () => {
+  const demo = readFileSync(join(site, 'demo.html'), 'utf8');
+  assert.match(demo, new RegExp('<link rel="canonical" href="' + origin + '/demo">'));
+  assert.match(demo, /<meta property="og:title" content="Try ScreenHawk on a sample invoice">/);
+  assert.match(demo, /<meta property="og:description" content="Practice with ScreenHawk on a sample invoice: select the total, ask a question, and get an answer on the page\.">/);
+  assert.match(demo, new RegExp('<meta property="og:url" content="' + origin + '/demo">'));
+  assert.match(demo, new RegExp('<meta property="og:image" content="' + origin + '/assets/social\\.png">'));
+  assert.match(demo, /<meta name="twitter:card" content="summary_large_image">/);
+});
+
+test('homepage, demo, and support say a ChatGPT subscription does not include an API key', () => {
+  const sentence = 'A ChatGPT subscription does not include an API key.';
+  for (const name of ['index.html', 'demo.html', 'support.html']) {
+    const html = readFileSync(join(site, name), 'utf8');
+    assert.ok(html.includes(sentence), name + ' should state that a ChatGPT subscription does not include an API key');
+  }
+});
+
+test('site pages do not use em dashes', () => {
+  for (const name of publicPages) {
+    const html = readFileSync(join(site, name), 'utf8');
+    assert.equal(html.includes('\u2014'), false, name + ' contains an em dash');
+  }
+});
